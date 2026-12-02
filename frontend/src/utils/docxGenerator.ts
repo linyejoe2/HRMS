@@ -34,12 +34,21 @@ export const generateLeaveRequestDocx = async (leaveRequest: LeaveRequest): Prom
     // const endDate = new Date(leaveRequest.leaveEnd);
     // const duration = `${leaveRequest.hour}小時${leaveRequest.minutes}分鐘`;
 
+    // Only show the manager's name once they've actually approved the request.
+    // Resolved from the requester's assigned manager (Employee.manager), not
+    // leaveRequest.manager which is only set once a manager has acted.
+    let managerName = '';
+    if (leaveRequest.managerApproveStatus === 'approved') {
+      const requesterEmployee = (await employeeAPI.getByEmpID(leaveRequest.empID)).data.data.employee;
+      managerName = requesterEmployee.manager ? await employeeAPI.getNameById(requesterEmployee.manager) : '';
+    }
     const templateData = {
       ...leaveRequest,
       day: Number((parseInt(leaveRequest.hour) / 8).toFixed(2)),
       leaveStart: toTaipeiString(leaveRequest.leaveStart),
       leaveEnd: toTaipeiString(leaveRequest.leaveEnd),
-      substituteName: await employeeAPI.getNameById(leaveRequest.substitute)
+      substituteName: await employeeAPI.getNameById(leaveRequest.substitute),
+      managerName
     }
     // // Prepare template data
     // const templateData = {
@@ -198,6 +207,14 @@ export const generateBusinessTripRequestDocx = async (businessTripRequest: Busin
     const doc = new Docxtemplater().loadZip(zip);
 
     const createdDate = new Date(businessTripRequest.createdAt || Date.now());
+    // Only show the manager's name once they've actually approved the request.
+    // Resolved from the requester's assigned manager (Employee.manager), not
+    // businessTripRequest.manager which is only set once a manager has acted.
+    let managerName = '';
+    if (businessTripRequest.managerApproveStatus === 'approved') {
+      const requesterEmployee = (await employeeAPI.getByEmpID(businessTripRequest.empID)).data.data.employee;
+      managerName = requesterEmployee.manager ? await employeeAPI.getNameById(requesterEmployee.manager) : '';
+    }
     const templateData = {
       ...businessTripRequest,
       YYYY: createdDate.getFullYear(),
@@ -209,7 +226,8 @@ export const generateBusinessTripRequestDocx = async (businessTripRequest: Busin
       estimatedCost: businessTripRequest.estimatedCost
         ? `NT$ ${businessTripRequest.estimatedCost.toLocaleString()}`
         : '-',
-      sequenceNumber: `#${businessTripRequest.sequenceNumber || 'N/A'}`
+      sequenceNumber: `#${businessTripRequest.sequenceNumber || 'N/A'}`,
+      managerName
     };
 
     // Fill the template with data
@@ -271,6 +289,14 @@ export const generateOfficialBusinessRequestDocx = async (officialBusinessReques
     const doc = new Docxtemplater().loadZip(zip);
 
     const createdDate = dayjs(officialBusinessRequest.createdAt || undefined);
+    // Only show the manager's name once they've actually approved the request.
+    // Resolved from the applicant's assigned manager (Employee.manager), not
+    // officialBusinessRequest.manager which is only set once a manager has acted.
+    let managerName = '';
+    if (officialBusinessRequest.managerApproveStatus === 'approved') {
+      const requesterEmployee = (await employeeAPI.getByEmpID(officialBusinessRequest.applicant)).data.data.employee;
+      managerName = requesterEmployee.manager ? await employeeAPI.getNameById(requesterEmployee.manager) : '';
+    }
     const templateData = {
       name: officialBusinessRequest.applicantName,
       members: officialBusinessRequest.participantNames.join("\n"),
@@ -280,7 +306,8 @@ export const generateOfficialBusinessRequestDocx = async (officialBusinessReques
       reason: officialBusinessRequest.purpose,
       YYYY: createdDate.format('YYYY'),
       mm: createdDate.format('MM'),
-      DD: createdDate.format('DD')
+      DD: createdDate.format('DD'),
+      managerName
     };
 
     // Fill the template with data

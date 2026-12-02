@@ -3,6 +3,14 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.18.2] - 2026-12-02 - Leave/Business-Trip/Official-Business DOCX Also Show Approving Manager's Name
+
+**Author**: Randy Lin
+
+### Added
+
+- Extended the v1.18.1 `managerName` DOCX field to `generateLeaveRequestDocx()`, `generateBusinessTripRequestDocx()`, and `generateOfficialBusinessRequestDocx()` (`docxGenerator.ts`), same resolution: the requester's assigned manager (`Employee.manager`), populated only once `managerApproveStatus === 'approved'`.
+
 ## [1.18.1] - 2026-10-21 - Post-Clock DOCX Shows Approving Manager's Name
 
 **Author**: Randy Lin
