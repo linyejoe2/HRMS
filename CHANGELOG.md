@@ -3,6 +3,27 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.20.2] - 2026-12-04 - 審核中心 Form Download; DOCX Blanks Instead of "undefined"
+
+**Author**: Randy Lin
+
+### Added
+
+- 審核中心: every list (代理審核, 證明審核, 主管審核, 請假審核, 補單審核, 因公免刷卡審核, 外出審核) has a 下載 action as the first row action, so reviewers can download the request's DOCX form for 備查.
+  - It is available for any status, the same form the applicant downloads.
+  - 主管審核 picks the form by each row's request type.
+  - Shared by `downloadRequestAction()` (`components/common/downloadRequestAction.tsx`) and `downloadRequestDocx()` (`utils/requestDocxDownload.ts`), which routes to the right generator and toasts the result.
+  - The HR lists' 操作 column `minWidth` went from 120 to 160 to fit the extra icon.
+  - No backend change: the name lookups the forms use (`GET /api/employees/empid/:id`) are open to any logged-in employee, so substitutes, witnesses and managers can download too.
+- Unit tests (frontend):
+  - `requestDocxDownload.test.ts` (6): each type goes to its own generator; a failure shows a toast instead of throwing
+  - `docxTemplates.test.ts` now renders through `createDocxTemplater()`, plus 6 missing-value cases: no `undefined` in any of the 4 templates, and a blank 洽辦對象 (18 in total)
+  - `docxClockTimesPage.test.ts`: a blank 洽辦對象 on page 2 (8 in total)
+
+### Fixed
+
+- DOCX forms printed the literal text `undefined` for an empty optional field (e.g. 因公免刷卡's 洽辦對象 left blank), because docxtemplater's default `nullGetter` renders it. All 4 forms now go through the shared `createDocxTemplater()` (`frontend/src/utils/docxTemplater.ts`, `nullGetter: () => ''`), so missing values are blank. The business-trip page 2 also shows 洽辦對象 blank instead of `-`.
+
 ## [1.20.1] - 2026-12-04 - Business-Trip Form as One DOCX; 審核中心 Sorted by 編號
 
 **Author**: Randy Lin

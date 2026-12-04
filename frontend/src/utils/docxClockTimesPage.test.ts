@@ -74,6 +74,12 @@ describe('buildClockTimesPageXml', () => {
     expect(buildClockTimesPageXml(trip({ clockTimesRegistered: undefined, clockTimes: [] }))).toBe('');
   });
 
+  it('leaves 洽辦對象 blank when there is no contact person', () => {
+    const lines = texts(buildClockTimesPageXml(trip({ contactPerson: undefined })));
+    expect(lines).toContain('洽辦對象：');
+    expect(lines.join('')).not.toContain('undefined');
+  });
+
   it('escapes user text and produces balanced markup', () => {
     const xml = buildClockTimesPageXml(trip({ destination: 'R&D <台中>', contactPerson: '"王"' }));
     expect(xml).toContain('目的地：R&amp;D &lt;台中&gt;</w:t>');

@@ -3,13 +3,45 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import PizZip from 'pizzip';
 import Docxtemplater from 'docxtemplater';
+import { createDocxTemplater } from './docxTemplater';
 
-const render = (template: string, data: Record<string, string>) => {
+// Rendered with the same docxtemplater setup the download code uses
+const render = (template: string, data: Record<string, unknown>) => {
   const zip = new PizZip(readFileSync(resolve(__dirname, '../../public/templates', template)));
-  const doc = new Docxtemplater(zip, { linebreaks: true, nullGetter: () => '' });
+  const doc = createDocxTemplater(zip);
   doc.render(data);
   return doc.getZip().file('word/document.xml')!.asText();
 };
+
+const visibleText = (xml: string) => xml.replace(/<[^>]+>/g, '');
+
+describe('missing values', () => {
+  it.each(['leaveRequest.docx', 'postClockRequest.docx', 'businessTripRequest.docx', 'officialBusiness.docx'])(
+    '%s renders blanks, never the text "undefined"',
+    (template) => {
+      expect(visibleText(render(template, {}))).not.toMatch(/undefined|null/);
+    }
+  );
+
+  it('leaves 洽辦對象 blank when the business trip has no contact person', () => {
+    const text = visibleText(render('businessTripRequest.docx', {
+      name: '王小明',
+      destination: '台北',
+      contactPerson: undefined,
+      purpose: '拜訪客戶'
+    }));
+    expect(text).toContain('台北');
+    expect(text).toContain('拜訪客戶');
+    expect(text).not.toContain('undefined');
+  });
+
+  it('needs the shared setup: plain docxtemplater prints "undefined" for a missing tag', () => {
+    const zip = new PizZip(readFileSync(resolve(__dirname, '../../public/templates/businessTripRequest.docx')));
+    const doc = new Docxtemplater(zip, { linebreaks: true });
+    doc.render({ contactPerson: undefined });
+    expect(visibleText(doc.getZip().file('word/document.xml')!.asText())).toContain('undefined');
+  });
+});
 
 const signature = (name: string) => `${name}\n2026/12/03 10:30`;
 

@@ -57,7 +57,7 @@ export const buildClockTimesPageXml = (trip: BusinessTripRequest): string => {
     `員工編號：${trip.empID}`,
     `姓名：${trip.name}`,
     `目的地：${trip.destination}`,
-    `洽辦對象：${trip.contactPerson || '-'}`,
+    `洽辦對象：${trip.contactPerson || ''}`,
     `出差期間：${toTaipeiString(trip.tripStart)} ~ ${toTaipeiString(trip.tripEnd)}`
   ].map(line => paragraph(run(line), { spacingAfter: 60 })).join('');
 

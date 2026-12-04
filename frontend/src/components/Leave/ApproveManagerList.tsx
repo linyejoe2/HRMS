@@ -13,6 +13,7 @@ import RequestDetailModal from '../common/RequestDetailModal';
 import { getDepartmentDescription } from '@/services/variableService';
 import { getDetail, getReason, getRequesterEmpID, getRequesterName } from '@/services/pendingManagerService';
 import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
+import { downloadRequestAction } from '../common/downloadRequestAction';
 
 const REQUEST_TYPE_LABELS: Record<PendingManagerRequestType, string> = {
   leave: '請假',
@@ -197,6 +198,7 @@ const ApproveManagerList: React.FC = () => {
       headerName: '操作',
       flex: 1.2,
       getActions: (params) => [
+        downloadRequestAction(params.row.requestType, params.row.data),
         <GridActionsCellItem
           icon={
             <Tooltip title="瀏覽詳細資料">

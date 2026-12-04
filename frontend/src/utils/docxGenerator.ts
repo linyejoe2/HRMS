@@ -1,11 +1,11 @@
 import PizZip from 'pizzip';
-import Docxtemplater from 'docxtemplater';
 import dayjs from 'dayjs';
 import { LeaveRequest, PostClockRequest, BusinessTripRequest, OfficialBusinessRequest } from '../types';
 import { toTaipeiString } from '@/utils/util/utility';
 import { employeeAPI } from '@/services/api';
 import { SignatureLookup, resolveHrSignature, resolveManagerSignature, resolveReviewerSignature } from './docxSignature';
 import { appendToDocumentBody, buildClockTimesPageXml } from './docxClockTimesPage';
+import { createDocxTemplater } from './docxTemplater';
 
 const signatureLookup: SignatureLookup = {
   getManagerEmpID: async (empID) => (await employeeAPI.getByEmpID(empID)).data.data.employee.manager || undefined,
@@ -32,9 +32,7 @@ export const generateLeaveRequestDocx = async (leaveRequest: LeaveRequest): Prom
     console.log('Template file size:', arrayBuffer.byteLength, 'bytes');
 
     const zip = new PizZip(arrayBuffer);
-    const options = { linebreaks: true };
-    const doc = new Docxtemplater(zip, options);
-    // const doc = new Docxtemplater().loadZip(zip);
+    const doc = createDocxTemplater(zip);
 
     // Calculate leave duration in a more readable format
     // const leave = new Date(leaveRequest.leaveStart);
@@ -114,7 +112,7 @@ export const generatePostClockRequestDocx = async (postClockRequest: PostClockRe
     console.log('Template file size:', arrayBuffer.byteLength, 'bytes');
 
     const zip = new PizZip(arrayBuffer);
-    const doc = new Docxtemplater(zip, { linebreaks: true });
+    const doc = createDocxTemplater(zip);
 
     const createdDate = dayjs(postClockRequest.createdAt || undefined);
     const clockTypeLabel = postClockRequest.clockType === 'in'
@@ -197,7 +195,7 @@ export const generateBusinessTripRequestDocx = async (businessTripRequest: Busin
     console.log('Template file size:', arrayBuffer.byteLength, 'bytes');
 
     const zip = new PizZip(arrayBuffer);
-    const doc = new Docxtemplater(zip, { linebreaks: true });
+    const doc = createDocxTemplater(zip);
 
     const createdDate = new Date(businessTripRequest.createdAt || Date.now());
     const templateData = {
@@ -277,7 +275,7 @@ export const generateOfficialBusinessRequestDocx = async (officialBusinessReques
     console.log('Template file size:', arrayBuffer.byteLength, 'bytes');
 
     const zip = new PizZip(arrayBuffer);
-    const doc = new Docxtemplater(zip, { linebreaks: true });
+    const doc = createDocxTemplater(zip);
 
     const createdDate = dayjs(officialBusinessRequest.createdAt || undefined);
     const templateData = {

@@ -35,6 +35,7 @@ import OfficialBusinessRequestModal from './OfficialBusinessRequestModal';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
 import { getOfficialBusinessApprovalStages } from '../../services/officialBusinessService';
 import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '../../utils/sequenceNumberColumn';
+import { downloadRequestAction } from '../common/downloadRequestAction';
 
 const ApproveOfficialBusinessTab: React.FC = () => {
   // State
@@ -433,9 +434,9 @@ const ApproveOfficialBusinessTab: React.FC = () => {
       type: 'actions',
       headerName: '操作',
       flex: 1.2,
-      minWidth: 120,
+      minWidth: 160,
       getActions: (params) => {
-        const actions = [];
+        const actions = [downloadRequestAction('officialBusiness', params.row)];
 
         if (params.row.status === 'created') {
           // Approve - blocked until the applicant has filled in a return time

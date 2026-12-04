@@ -16,6 +16,7 @@ import FilePreviewDialog from '../common/FilePreviewDialog';
 import { getDepartmentDescription } from '@/services/variableService';
 import { leaveDisplaynameConverter } from '@/services/leaveService';
 import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
+import { downloadRequestAction } from '../common/downloadRequestAction';
 
 const statusFilterLabels: Record<string, string> = {
   pending: '待審核',
@@ -214,8 +215,10 @@ const ApproveSubstituteList: React.FC = () => {
       headerName: '操作',
       flex: 1.2,
       getActions: (params) => {
+        const download = downloadRequestAction('leave', params.row);
         if (!isSubstituteActionable(params.row)) {
           return [
+            download,
             <GridActionsCellItem
               icon={
                 <Tooltip title="代理核准">
@@ -236,6 +239,7 @@ const ApproveSubstituteList: React.FC = () => {
         }
 
         return [
+          download,
           <GridActionsCellItem
             icon={
               <Tooltip title="代理核准">

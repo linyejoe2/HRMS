@@ -16,6 +16,7 @@ import InputDialog from '../common/InputDialog';
 import FilePreviewDialog from '../common/FilePreviewDialog';
 import { getDepartmentDescription } from '@/services/variableService';
 import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
+import { downloadRequestAction } from '../common/downloadRequestAction';
 
 const getClockTypeLabel = (clockType: string) => {
   if (clockType === 'in') return '上班';
@@ -170,6 +171,7 @@ const ApprovePostClockWitnessList: React.FC = () => {
       headerName: '操作',
       flex: 1.2,
       getActions: (params) => [
+        downloadRequestAction('postClock', params.row),
         <GridActionsCellItem
           icon={
             <Tooltip title="證明核准">

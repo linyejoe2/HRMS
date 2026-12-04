@@ -32,6 +32,7 @@ import FilePreviewDialog from '../common/FilePreviewDialog';
 import PostClockRequestModal from './PostClockRequestModal';
 import { fuzzySearchApproval } from '@/utils/fuzzySearch';
 import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
+import { downloadRequestAction } from '../common/downloadRequestAction';
 import { getDepartmentDescription, getDepartments } from '@/services/variableService';
 import { getPostClockApprovalStages } from '@/services/postClockService';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
@@ -454,9 +455,9 @@ const ApprovePostClockList: React.FC = () => {
       type: 'actions',
       headerName: '操作',
       flex: 2,
-      minWidth: 120,
+      minWidth: 160,
       getActions: (params) => {
-        const actions = [];
+        const actions = [downloadRequestAction('postClock', params.row)];
 
         if (params.row.status === 'created') {
           actions.push(
