@@ -13,6 +13,11 @@ powershell -Command "Invoke-WebRequest -Uri '%URL%' -OutFile '%FILENAME%'" || (
     exit /b 1
 )
 
+REM === Remove the previous prebuilt frontend (extraction only overwrites, stale assets would pile up) ===
+7za.exe l "%FILENAME%" frontend\dist\index.html | findstr /c:"index.html" >nul && (
+    if exist "frontend\dist" rmdir /s /q "frontend\dist"
+)
+
 REM === Extract the ZIP file ===
 echo Extracting %FILENAME% ...
 7za.exe x "%FILENAME%" -o"./" -y

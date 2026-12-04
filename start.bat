@@ -82,6 +82,12 @@ echo [OK] Backend image built successfully
 echo.
 
 echo Building frontend image...
+if not exist "frontend\dist\index.html" (
+    echo [ERROR] frontend\dist is missing. The frontend is prebuilt on the dev machine by packing.bat;
+    echo         re-run packing.bat there and download the new release.zip.
+    set /a ERROR_COUNT+=1
+    goto :end
+)
 docker compose build frontend
 if %ERRORLEVEL% neq 0 (
     echo [ERROR] Frontend Docker build failed

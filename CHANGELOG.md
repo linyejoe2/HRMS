@@ -3,6 +3,20 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.19.1] - 2026-12-04 - Frontend Prebuilt on Dev Machine; Prod Runs No npm
+
+**Author**: Randy Lin
+
+### Changed
+
+- `packing.bat` now runs the frontend `npm run build` (tsc + vite) and `npm test` before zipping, aborts without producing `release.zip` if either fails, and ships `frontend\dist` (`backend\dist` still excluded). The frontend Dockerfile is nginx-only (`COPY dist`), so prod needs no Node, npm or network to build it.
+- `download_and_extract.bat`/`.sh` clear the old `frontend/dist` before extracting so stale hashed assets don't accumulate; `start.bat` fails with a clear message if `frontend\dist` is missing; `build.bat`/`build-front.bat` rebuild `dist` only where `frontend\node_modules` exists.
+
+### Fixed
+
+- Frontend `HEALTHCHECK` probed `localhost` (resolved to IPv6, refused), leaving the container permanently unhealthy; now probes `127.0.0.1`.
+- `packing.bat` is ASCII-only: its UTF-8 Chinese comments could swallow the following lines under a Big5 console and produce an empty zip.
+
 ## [1.19.0] - 2026-12-03 - DOCX Signature Times & HR Signature
 
 **Author**: Randy Lin

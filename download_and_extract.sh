@@ -88,6 +88,11 @@ while IFS= read -r entry; do
     fi
 done <<< "$ARCHIVE_ENTRIES"
 
+# Extraction only overwrites, so drop the previous prebuilt frontend or stale hashed assets pile up.
+if grep -qxE 'frontend[/\\]dist[/\\]index\.html' <<< "$ARCHIVE_ENTRIES"; then
+    rm -rf "$TARGET_DIR/frontend/dist"
+fi
+
 echo "Extracting $FILENAME ..."
 if [ "$PRESERVE_LAUNCHER" = true ]; then
     staging_dir=$(mktemp -d "$TARGET_DIR/.release-extract.XXXXXX")

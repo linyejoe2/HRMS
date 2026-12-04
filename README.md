@@ -55,6 +55,16 @@ docker compose up -d
 - Release archive: <http://localhost:5200/public/release.zip>
 - MongoDB: `localhost:27019`
 
+### Building a Release (dev machine)
+
+The frontend is built on the dev machine, never on prod, so prod needs no Node, npm or network access to build images:
+
+1. Dev machine: run `packing.bat`. It runs the frontend `npm run build` (tsc type-check + vite build) and `npm test`, then zips the project, including the prebuilt `frontend\dist`, into `release.zip`. If the build or tests fail, no `release.zip` is produced.
+2. Publish `release.zip` to `/public/release.zip`.
+3. Prod (Windows): run `download_and_extract.bat`, then `start.bat`. On Linux, use `download_and_extract.sh` and `start.sh` as below. Both extract scripts remove the old `frontend/dist` before extracting.
+
+The frontend image is just nginx serving the prebuilt `dist`; the backend image still installs its dependencies from `package-lock.json` with `npm ci`.
+
 ### Linux/macOS Release Download
 
 Before the first startup, and whenever updating a release, download and extract it with:
@@ -216,6 +226,8 @@ docker-compose build
 docker-compose up -d
 docker-compose logs
 ```
+
+The frontend image copies a prebuilt `frontend/dist`, so on the dev machine run `cd frontend && npm run build` first (or use `build-front.bat`/`build.bat`, which do it for you).
 
 ---
 
