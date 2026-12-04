@@ -34,6 +34,7 @@ import FileUploadField from '../common/FileUploadField';
 import OfficialBusinessRequestModal from './OfficialBusinessRequestModal';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
 import { getOfficialBusinessApprovalStages } from '../../services/officialBusinessService';
+import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '../../utils/sequenceNumberColumn';
 
 const ApproveOfficialBusinessTab: React.FC = () => {
   // State
@@ -292,7 +293,7 @@ const ApproveOfficialBusinessTab: React.FC = () => {
 
     const query = searchQuery.toLowerCase();
     const searchFields = [
-      request.sequenceNumber.toString(),
+      String(request.sequenceNumber ?? ''),
       request.applicant,
       request.applicantName,
       request.participantNames.join(' '),
@@ -305,13 +306,7 @@ const ApproveOfficialBusinessTab: React.FC = () => {
 
   // Define columns
   const columns: GridColDef[] = [
-    {
-      field: 'sequenceNumber',
-      headerName: '編號',
-      minWidth: 100,
-      valueGetter: (_, row) => `#${row.sequenceNumber || 'N/A'}`,
-      flex: 0.8
-    },
+    sequenceNumberColumn(undefined, { minWidth: 100 }),
     {
       field: 'applicant',
       headerName: '員編',
@@ -585,7 +580,7 @@ const ApproveOfficialBusinessTab: React.FC = () => {
                   paginationModel: { page: 0, pageSize: 25 }
                 },
                 sorting: {
-                  sortModel: [{ field: 'startTime', sort: 'desc' }]
+                  sortModel: SEQUENCE_NUMBER_DESC_SORT
                 }
               }}
               pageSizeOptions={[10, 25, 50, 100]}

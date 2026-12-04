@@ -30,6 +30,7 @@ import BusinessTripRequestModal from './BusinessTripRequestModal';
 import IconButton from '@mui/material/IconButton';
 import Badge from '@mui/material/Badge';
 import { fuzzySearchApproval } from '@/utils/fuzzySearch';
+import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
 import { getDepartmentDescription, getDepartments } from '@/services/variableService';
 import { getBusinessTripApprovalStages } from '@/services/businessTripService';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
@@ -282,14 +283,7 @@ const ApproveBusinessTripList: React.FC = () => {
   );
 
   const columns: GridColDef[] = [
-    {
-      field: 'sequenceNumber',
-      headerName: '編號',
-      flex: 0.8,
-      minWidth: 100,
-      valueGetter: (_, row) => `#${row.sequenceNumber || 'N/A'}`,
-      sortable: true
-    },
+    sequenceNumberColumn(undefined, { minWidth: 100 }),
     {
       field: 'empID',
       headerName: '員編',
@@ -591,7 +585,7 @@ const ApproveBusinessTripList: React.FC = () => {
                   paginationModel: { page: 0, pageSize: 10 }
                 },
                 sorting: {
-                  sortModel: [{ field: 'tripStart', sort: 'desc' }]
+                  sortModel: SEQUENCE_NUMBER_DESC_SORT
                 }
               }}
               disableRowSelectionOnClick

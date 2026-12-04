@@ -15,6 +15,7 @@ import InputDialog from '../common/InputDialog';
 import FilePreviewDialog from '../common/FilePreviewDialog';
 import { getDepartmentDescription } from '@/services/variableService';
 import { leaveDisplaynameConverter } from '@/services/leaveService';
+import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
 
 const statusFilterLabels: Record<string, string> = {
   pending: '待審核',
@@ -122,13 +123,7 @@ const ApproveSubstituteList: React.FC = () => {
   };
 
   const columns: GridColDef[] = [
-    {
-      field: 'sequenceNumber',
-      headerName: '編號',
-      flex: 1,
-      valueGetter: (_, row) => `#${row.sequenceNumber || 'N/A'}`,
-      sortable: true
-    },
+    sequenceNumberColumn(undefined, { flex: 1 }),
     { field: 'empID', headerName: '員編', flex: 0.6, sortable: true },
     { field: 'name', headerName: '員工姓名', flex: 0.8, sortable: true },
     {
@@ -302,7 +297,7 @@ const ApproveSubstituteList: React.FC = () => {
               pageSizeOptions={[10, 25, 50]}
               initialState={{
                 pagination: { paginationModel: { page: 0, pageSize: 10 } },
-                sorting: { sortModel: [{ field: 'leaveStart', sort: 'desc' }] }
+                sorting: { sortModel: SEQUENCE_NUMBER_DESC_SORT }
               }}
               disableRowSelectionOnClick
               localeText={{

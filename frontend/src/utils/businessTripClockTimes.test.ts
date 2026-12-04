@@ -1,9 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import dayjs from 'dayjs';
-
-// excelGenerator pulls in xlsx; only the pure row builder is exercised here
-vi.mock('xlsx', () => ({ utils: {}, writeFile: vi.fn() }));
-
 import {
   AttendanceRecordLike,
   TRIP_SOURCE,
@@ -20,7 +16,6 @@ import {
   listTripDays,
   toRegistrationPayload
 } from './businessTripClockTimes';
-import { buildBusinessTripClockTimesRows } from './excelGenerator';
 import { BusinessTripRequest } from '../types';
 
 // Taipei wall-clock → ISO
@@ -246,27 +241,5 @@ describe('applyBusinessTripToAttendance — legacy trips', () => {
     expect(records.get('2026-12-04')).toMatchObject({ clockInTime: tpe('2026-12-04', '10:00'), clockOutTime: tpe('2026-12-04', '17:20') });
     expect(records.get('2026-12-05')).toMatchObject({ clockInTime: tpe('2026-12-05', '08:30'), clockOutTime: tpe('2026-12-05', '17:20') });
     expect(records.get('2026-12-07')).toMatchObject({ clockInTime: tpe('2026-12-07', '08:30'), clockOutTime: tpe('2026-12-07', '15:00') });
-  });
-});
-
-describe('buildBusinessTripClockTimesRows (Excel)', () => {
-  it('lists every trip day and leaves unregistered sides blank', () => {
-    const rows = buildBusinessTripClockTimesRows({
-      ...TRIP,
-      sequenceNumber: 12,
-      empID: 'E001',
-      name: '王小明',
-      department: 'D1',
-      destination: '台北',
-      purpose: '拜訪',
-      status: 'approved',
-      managerApproveStatus: 'approved',
-      clockTimesRegistered: true,
-      clockTimes: [{ date: midnight('2026-12-04'), clockIn: tpe('2026-12-04', '10:00') }]
-    } as BusinessTripRequest);
-
-    expect(rows).toHaveLength(4);
-    expect(rows[0]).toMatchObject({ '編號': '#12', '天數': '第 1 天', '日期': '2026/12/04', '上班時間': '10:00', '下班時間': '' });
-    expect(rows[1]).toMatchObject({ '日期': '2026/12/05', '上班時間': '', '下班時間': '' });
   });
 });

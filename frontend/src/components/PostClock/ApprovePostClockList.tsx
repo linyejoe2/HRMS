@@ -31,6 +31,7 @@ import InputDialog from '../common/InputDialog';
 import FilePreviewDialog from '../common/FilePreviewDialog';
 import PostClockRequestModal from './PostClockRequestModal';
 import { fuzzySearchApproval } from '@/utils/fuzzySearch';
+import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
 import { getDepartmentDescription, getDepartments } from '@/services/variableService';
 import { getPostClockApprovalStages } from '@/services/postClockService';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
@@ -302,14 +303,7 @@ const ApprovePostClockList: React.FC = () => {
   );
 
   const columns: GridColDef[] = [
-    {
-      field: 'sequenceNumber',
-      headerName: '編號',
-      flex: 1,
-      minWidth: 100,
-      valueGetter: (_, row) => `#${row.sequenceNumber || 'N/A'}`,
-      sortable: true
-    },
+    sequenceNumberColumn(undefined, { flex: 1, minWidth: 100 }),
     {
       field: 'empID',
       headerName: '員編',
@@ -603,7 +597,7 @@ const ApprovePostClockList: React.FC = () => {
                   paginationModel: { page: 0, pageSize: 10 }
                 },
                 sorting: {
-                  sortModel: [{ field: 'date', sort: 'desc' }]
+                  sortModel: SEQUENCE_NUMBER_DESC_SORT
                 }
               }}
               disableRowSelectionOnClick

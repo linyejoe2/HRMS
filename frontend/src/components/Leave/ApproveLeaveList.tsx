@@ -37,6 +37,7 @@ import IconButton from '@mui/material/IconButton';
 import Badge from '@mui/material/Badge';
 import { errorToString } from '@/utils/util/utility';
 import { fuzzySearchApproval } from '@/utils/fuzzySearch';
+import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
 import { getDepartmentDescription } from '@/services/variableService';
 import { leaveDisplaynameConverter, getLeaveApprovalStages } from '@/services/leaveService';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
@@ -491,15 +492,7 @@ const ApproveLeaveList: React.FC = () => {
   );
 
   const columns: GridColDef[] = [
-    {
-      field: 'sequenceNumber',
-      headerName: '編號',
-      flex: 1,
-      minWidth: 100,
-      valueFormatter: (value) => (value ? `#${value}` : '#N/A'),
-      // valueGetter: (_, row) => `#${row.sequenceNumber || 'N/A'}`,
-      sortable: true
-    },
+    sequenceNumberColumn(undefined, { flex: 1, minWidth: 100 }),
     {
       field: 'empID',
       headerName: '員編',
@@ -809,7 +802,7 @@ const ApproveLeaveList: React.FC = () => {
                   paginationModel: { page: 0, pageSize: 10 }
                 },
                 sorting: {
-                  sortModel: [{ field: 'sequenceNumber', sort: 'desc' }]
+                  sortModel: SEQUENCE_NUMBER_DESC_SORT
                 }
               }}
               disableRowSelectionOnClick

@@ -12,6 +12,7 @@ import FilePreviewDialog from '../common/FilePreviewDialog';
 import RequestDetailModal from '../common/RequestDetailModal';
 import { getDepartmentDescription } from '@/services/variableService';
 import { getDetail, getReason, getRequesterEmpID, getRequesterName } from '@/services/pendingManagerService';
+import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '@/utils/sequenceNumberColumn';
 
 const REQUEST_TYPE_LABELS: Record<PendingManagerRequestType, string> = {
   leave: '請假',
@@ -113,13 +114,7 @@ const ApproveManagerList: React.FC = () => {
       renderCell: (params) => <Chip label={REQUEST_TYPE_LABELS[params.value as PendingManagerRequestType]} size="small" />,
       sortable: true
     },
-    {
-      field: 'sequenceNumber',
-      headerName: '編號',
-      flex: 0.8,
-      valueGetter: (_, row: PendingManagerItem) => `#${row.data.sequenceNumber ?? 'N/A'}`,
-      sortable: false
-    },
+    sequenceNumberColumn((row: PendingManagerItem) => row.data.sequenceNumber),
     {
       field: 'empID',
       headerName: '員編',
@@ -244,7 +239,10 @@ const ApproveManagerList: React.FC = () => {
               getRowId={(row: PendingManagerItem) => `${row.requestType}-${row.data._id}`}
               loading={loading}
               pageSizeOptions={[10, 25, 50]}
-              initialState={{ pagination: { paginationModel: { page: 0, pageSize: 10 } } }}
+              initialState={{
+                pagination: { paginationModel: { page: 0, pageSize: 10 } },
+                sorting: { sortModel: SEQUENCE_NUMBER_DESC_SORT }
+              }}
               disableRowSelectionOnClick
               localeText={{ noRowsLabel: '目前沒有待主管審核的申請' }}
             />

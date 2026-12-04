@@ -270,6 +270,7 @@ theme.ts            # MUI theme configuration
   - View personal leave request history
   - Download leave request forms as DOCX documents (includes the substitute's name)
   - All 4 DOCX forms (leave, post-clock, business-trip, official-business) show each signer's name with their signing time: substitute/witness, manager (once approved), and 人事 (the approving HR, only once the request is approved)
+  - The business-trip download is a single DOCX (no separate Excel since 1.20.1); page 2 lists the trip info and a per-day registered 上班/下班 table (未登記 where blank), built by `docxClockTimesPage.ts`
   - Real-time status tracking (pending, approved, rejected)
 
 - **Approval Workflow** (leave, business-trip, post-clock, official-business):
@@ -286,6 +287,7 @@ theme.ts            # MUI theme configuration
   - `ApprovalTimelineModal`'s stages show who acted and exactly when — "empID name" plus the exact timestamp beneath each stage — resolved from the substitute/witness/manager/HR actor empIDs; the 主管簽核 stage falls back to the requester's assigned `Employee.manager` (via `employeeAPI.getByEmpID`) while pending, since `manager` itself is only set once a manager actually acts
   - `ApproveLeaveList.tsx`'s grid also shows a `代理人` (substitute) column, before `代辦人`
   - All 4 HR approval grids show a `說明` (`rejectionReason`) column and give every column a `minWidth` so they stay usable on narrow viewports
+  - Every 審核中心 list defaults to 編號 descending. The column comes from the shared `sequenceNumberColumn()` (`utils/sequenceNumberColumn.ts`), which sorts numerically even when older data stores the number as a string, and keeps rows without a 編號 last
   - `ApproveManagerList.tsx` (主管審核) has a `瀏覽詳細資料` action per row that opens a read-only `RequestDetailModal` with the full request detail for that request type, regardless of which of the 4 request types it is
 
 - **HR/Admin Features**:

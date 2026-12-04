@@ -5,6 +5,7 @@ import { LeaveRequest, PostClockRequest, BusinessTripRequest, OfficialBusinessRe
 import { toTaipeiString } from '@/utils/util/utility';
 import { employeeAPI } from '@/services/api';
 import { SignatureLookup, resolveHrSignature, resolveManagerSignature, resolveReviewerSignature } from './docxSignature';
+import { appendToDocumentBody, buildClockTimesPageXml } from './docxClockTimesPage';
 
 const signatureLookup: SignatureLookup = {
   getManagerEmpID: async (empID) => (await employeeAPI.getByEmpID(empID)).data.data.employee.manager || undefined,
@@ -225,8 +226,13 @@ export const generateBusinessTripRequestDocx = async (businessTripRequest: Busin
       throw new Error('因公免刷卡申請範本處理失敗，請檢查範本格式');
     }
 
+    // Page 2: the per-day 上下班時間 table (formerly a separate .xlsx download)
+    const renderedZip = doc.getZip();
+    const documentXml = renderedZip.file('word/document.xml')!.asText();
+    renderedZip.file('word/document.xml', appendToDocumentBody(documentXml, buildClockTimesPageXml(businessTripRequest)));
+
     // Generate the document
-    const output = doc.getZip().generate({
+    const output = renderedZip.generate({
       type: 'blob',
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     });

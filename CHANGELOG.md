@@ -3,6 +3,31 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.20.1] - 2026-12-04 - Business-Trip Form as One DOCX; 審核中心 Sorted by 編號
+
+**Author**: Randy Lin
+
+### Changed
+
+- 下載因公免刷卡申請單 now produces a single `.docx`. The separate clock-time `.xlsx` is gone; its data is now page 2 of the form:
+  - a 「因公免刷卡上下班時間」 title, then one line each for 編號, 員工編號, 姓名, 目的地, 洽辦對象 and 出差期間
+  - a 天數/日期/上班時間/下班時間 table with 未登記 for missing sides; the header row repeats if the table spills onto another page
+  - built as WordprocessingML by `frontend/src/utils/docxClockTimesPage.ts` and inserted before the template's final `sectPr`, so it keeps the A5-landscape page setup (the template file is unchanged)
+  - legacy trips with nothing recorded get no second page
+- Removed `frontend/src/utils/excelGenerator.ts`. The `xlsx` package stays, since 出勤管理's export still uses it.
+- 審核中心: all 7 lists (代理審核, 證明審核, 主管審核, 請假審核, 補單審核, 因公免刷卡審核, 外出審核) now default to 編號 descending.
+  - The 編號 column previously returned `#N` as a string from its `valueGetter`, so the grid compared text (`#9` > `#10`). The shared `sequenceNumberColumn()` (`frontend/src/utils/sequenceNumberColumn.ts`) now makes the cell value the number itself, parsing strings such as `"12"` or `"#12"` from older data, and adds `#` only for display.
+  - Sorting is numeric in both directions, and rows without a usable 編號 (`#N/A`) always sort last.
+  - The 編號 column in 主管審核 was not sortable before; it is now. That list mixes the 4 request types and sorts them by number alone.
+
+### Fixed
+
+- 外出審核's search no longer throws on a request without a `sequenceNumber` (`String(request.sequenceNumber ?? '')` instead of `.toString()`).
+
+### Added
+
+- Unit tests (frontend): `docxClockTimesPage.test.ts` (7, including rendering against the real template and re-parsing the output) and `sequenceNumberColumn.test.ts` (8). `businessTripClockTimes.test.ts` dropped its Excel case (now 18).
+
 ## [1.20.0] - 2026-12-04 - Business Trip: 登記上下班時間 (Clock Time Registration)
 
 **Author**: Randy Lin
