@@ -86,6 +86,7 @@ export class PostClockService {
 
     postClock.status = 'approved';
     postClock.approvedBy = approvedBy;
+    postClock.approvedAt = new Date();
 
     // Append new supporting files if provided
     if (supportingInfo && supportingInfo.length > 0) {

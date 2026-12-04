@@ -333,6 +333,7 @@ export class LeaveService {
     leave.status = 'approved';
     leave.rejectionReason = rejectionReason;
     leave.approvedBy = approvedBy;
+    leave.approvedAt = new Date();
 
     // Append new supporting files if provided
     if (supportingInfo && supportingInfo.length > 0) {

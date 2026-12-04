@@ -19,6 +19,7 @@ export interface ILeave extends Document {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
   approvedBy?: string;
+  approvedAt?: Date;
   substitute: string;
   substituteApproveStatus: 'pending' | 'approved' | 'rejected';
   substituteMemo?: string;
@@ -100,6 +101,9 @@ const leaveSchema = new Schema<ILeave>({
   },
   approvedBy: {
     type: String
+  },
+  approvedAt: {
+    type: Date
   },
   substitute: {
     type: String,

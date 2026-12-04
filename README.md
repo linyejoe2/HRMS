@@ -257,6 +257,7 @@ theme.ts            # MUI theme configuration
   - Must choose a substitute (代理人, any active employee) when creating a leave request; rejected with a 409 if the chosen substitute already has an overlapping leave of their own. If the requester is themselves already committed as someone else's substitute for an overlapping period, this no longer blocks the request — a confirmation popup warns them and lets them proceed or reschedule
   - View personal leave request history
   - Download leave request forms as DOCX documents (includes the substitute's name)
+  - All 4 DOCX forms (leave, post-clock, business-trip, official-business) show each signer's name with their signing time: substitute/witness, manager (once approved), and 人事 (the approving HR, only once the request is approved)
   - Real-time status tracking (pending, approved, rejected)
 
 - **Approval Workflow** (leave, business-trip, post-clock, official-business):
@@ -298,9 +299,11 @@ theme.ts            # MUI theme configuration
 **Testing**
 
 ```
-npm test        # unit tests
-npm run test:e2e
+cd backend && npm test     # Jest unit tests
+cd frontend && npm test    # Vitest unit tests
 ```
+
+Every new feature ships with unit tests. Test files sit next to the code as `*.test.ts`; frontend test files are excluded from the app `tsconfig.json`.
 
 ---
 
@@ -329,3 +332,9 @@ NGINX_PORT=80
 - Backups + monitoring  
 
 Scaling: MongoDB replica sets, multiple backend instances, CDN for frontend.
+
+**One-time data migrations** (run once per environment after deploying the listed version; safe to re-run):
+
+| Version | Command | Purpose |
+| --- | --- | --- |
+| 1.19.0 | `docker compose exec backend node dist/scripts/backfillApprovedAt.js` | Fill `approvedAt` (HR approval time on DOCX forms) for requests approved before 1.19.0 |

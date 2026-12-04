@@ -155,6 +155,7 @@ export class BusinessTripService {
 
     businessTrip.status = 'approved';
     businessTrip.approvedBy = approvedBy;
+    businessTrip.approvedAt = new Date();
 
     // Append new supporting files if provided
     if (supportingInfo && supportingInfo.length > 0) {

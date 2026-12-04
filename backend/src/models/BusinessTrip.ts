@@ -24,6 +24,7 @@ export interface IBusinessTrip extends Document {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
   approvedBy?: string;
+  approvedAt?: Date;
   manager?: string;
   managerApproveStatus: 'pending' | 'approved' | 'rejected';
   managerMemo?: string;
@@ -103,6 +104,9 @@ const businessTripSchema = new Schema<IBusinessTrip>({
   },
   approvedBy: {
     type: String
+  },
+  approvedAt: {
+    type: Date
   },
   manager: {
     type: String

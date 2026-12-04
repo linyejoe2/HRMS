@@ -4,6 +4,12 @@ import dayjs from 'dayjs';
 import { LeaveRequest, PostClockRequest, BusinessTripRequest, OfficialBusinessRequest } from '../types';
 import { toTaipeiString } from '@/utils/util/utility';
 import { employeeAPI } from '@/services/api';
+import { SignatureLookup, resolveHrSignature, resolveManagerSignature, resolveReviewerSignature } from './docxSignature';
+
+const signatureLookup: SignatureLookup = {
+  getManagerEmpID: async (empID) => (await employeeAPI.getByEmpID(empID)).data.data.employee.manager || undefined,
+  getNameById: employeeAPI.getNameById
+};
 
 export const generateLeaveRequestDocx = async (leaveRequest: LeaveRequest): Promise<void> => {
   try {
@@ -34,21 +40,14 @@ export const generateLeaveRequestDocx = async (leaveRequest: LeaveRequest): Prom
     // const endDate = new Date(leaveRequest.leaveEnd);
     // const duration = `${leaveRequest.hour}小時${leaveRequest.minutes}分鐘`;
 
-    // Only show the manager's name once they've actually approved the request.
-    // Resolved from the requester's assigned manager (Employee.manager), not
-    // leaveRequest.manager which is only set once a manager has acted.
-    let managerName = '';
-    if (leaveRequest.managerApproveStatus === 'approved') {
-      const requesterEmployee = (await employeeAPI.getByEmpID(leaveRequest.empID)).data.data.employee;
-      managerName = requesterEmployee.manager ? await employeeAPI.getNameById(requesterEmployee.manager) : '';
-    }
     const templateData = {
       ...leaveRequest,
       day: Number((parseInt(leaveRequest.hour) / 8).toFixed(2)),
       leaveStart: toTaipeiString(leaveRequest.leaveStart),
       leaveEnd: toTaipeiString(leaveRequest.leaveEnd),
-      substituteName: await employeeAPI.getNameById(leaveRequest.substitute),
-      managerName
+      substituteName: await resolveReviewerSignature(leaveRequest.substitute, leaveRequest.substituteApproveStatus, leaveRequest.substituteApproveAt, signatureLookup),
+      managerName: await resolveManagerSignature(leaveRequest, leaveRequest.empID, signatureLookup),
+      hrName: await resolveHrSignature(leaveRequest, signatureLookup)
     }
     // // Prepare template data
     // const templateData = {
@@ -114,7 +113,7 @@ export const generatePostClockRequestDocx = async (postClockRequest: PostClockRe
     console.log('Template file size:', arrayBuffer.byteLength, 'bytes');
 
     const zip = new PizZip(arrayBuffer);
-    const doc = new Docxtemplater().loadZip(zip);
+    const doc = new Docxtemplater(zip, { linebreaks: true });
 
     const createdDate = dayjs(postClockRequest.createdAt || undefined);
     const clockTypeLabel = postClockRequest.clockType === 'in'
@@ -122,14 +121,6 @@ export const generatePostClockRequestDocx = async (postClockRequest: PostClockRe
       : postClockRequest.clockType === 'out'
         ? '下班'
         : '上下班';
-    // Only show the manager's name once they've actually approved the request.
-    // Resolved from the requester's assigned manager (Employee.manager), not
-    // postClockRequest.manager which is only set once a manager has acted.
-    let managerName = '';
-    if (postClockRequest.managerApproveStatus === 'approved') {
-      const requesterEmployee = (await employeeAPI.getByEmpID(postClockRequest.empID)).data.data.employee;
-      managerName = requesterEmployee.manager ? await employeeAPI.getNameById(requesterEmployee.manager) : '';
-    }
     const templateData = {
       ...postClockRequest,
       time: postClockRequest.clockType != 'out' ? `上班: ${dayjs(postClockRequest.time).format('YYYY/MM/DD HH:mm')}` : `下班: ${dayjs(postClockRequest.time).format('YYYY/MM/DD HH:mm')}`,
@@ -142,8 +133,9 @@ export const generatePostClockRequestDocx = async (postClockRequest: PostClockRe
       YYYY: createdDate.format('YYYY'),
       mm: createdDate.format('MM'),
       DD: createdDate.format('DD'),
-      witnessName: await employeeAPI.getNameById(postClockRequest.witness),
-      managerName
+      witnessName: await resolveReviewerSignature(postClockRequest.witness, postClockRequest.witnessApproveStatus, postClockRequest.witnessApproveAt, signatureLookup),
+      managerName: await resolveManagerSignature(postClockRequest, postClockRequest.empID, signatureLookup),
+      hrName: await resolveHrSignature(postClockRequest, signatureLookup)
     };
 
     // if (postClockRequest.time2) templateData.time2 = `下班: ${dayjs(postClockRequest.time2).format('YYYY/MM/DD HH:mm')}`
@@ -204,17 +196,9 @@ export const generateBusinessTripRequestDocx = async (businessTripRequest: Busin
     console.log('Template file size:', arrayBuffer.byteLength, 'bytes');
 
     const zip = new PizZip(arrayBuffer);
-    const doc = new Docxtemplater().loadZip(zip);
+    const doc = new Docxtemplater(zip, { linebreaks: true });
 
     const createdDate = new Date(businessTripRequest.createdAt || Date.now());
-    // Only show the manager's name once they've actually approved the request.
-    // Resolved from the requester's assigned manager (Employee.manager), not
-    // businessTripRequest.manager which is only set once a manager has acted.
-    let managerName = '';
-    if (businessTripRequest.managerApproveStatus === 'approved') {
-      const requesterEmployee = (await employeeAPI.getByEmpID(businessTripRequest.empID)).data.data.employee;
-      managerName = requesterEmployee.manager ? await employeeAPI.getNameById(requesterEmployee.manager) : '';
-    }
     const templateData = {
       ...businessTripRequest,
       YYYY: createdDate.getFullYear(),
@@ -227,7 +211,8 @@ export const generateBusinessTripRequestDocx = async (businessTripRequest: Busin
         ? `NT$ ${businessTripRequest.estimatedCost.toLocaleString()}`
         : '-',
       sequenceNumber: `#${businessTripRequest.sequenceNumber || 'N/A'}`,
-      managerName
+      managerName: await resolveManagerSignature(businessTripRequest, businessTripRequest.empID, signatureLookup),
+      hrName: await resolveHrSignature(businessTripRequest, signatureLookup)
     };
 
     // Fill the template with data
@@ -286,17 +271,9 @@ export const generateOfficialBusinessRequestDocx = async (officialBusinessReques
     console.log('Template file size:', arrayBuffer.byteLength, 'bytes');
 
     const zip = new PizZip(arrayBuffer);
-    const doc = new Docxtemplater().loadZip(zip);
+    const doc = new Docxtemplater(zip, { linebreaks: true });
 
     const createdDate = dayjs(officialBusinessRequest.createdAt || undefined);
-    // Only show the manager's name once they've actually approved the request.
-    // Resolved from the applicant's assigned manager (Employee.manager), not
-    // officialBusinessRequest.manager which is only set once a manager has acted.
-    let managerName = '';
-    if (officialBusinessRequest.managerApproveStatus === 'approved') {
-      const requesterEmployee = (await employeeAPI.getByEmpID(officialBusinessRequest.applicant)).data.data.employee;
-      managerName = requesterEmployee.manager ? await employeeAPI.getNameById(requesterEmployee.manager) : '';
-    }
     const templateData = {
       name: officialBusinessRequest.applicantName,
       members: officialBusinessRequest.participantNames.join("\n"),
@@ -307,7 +284,8 @@ export const generateOfficialBusinessRequestDocx = async (officialBusinessReques
       YYYY: createdDate.format('YYYY'),
       mm: createdDate.format('MM'),
       DD: createdDate.format('DD'),
-      managerName
+      managerName: await resolveManagerSignature(officialBusinessRequest, officialBusinessRequest.applicant, signatureLookup),
+      hrName: await resolveHrSignature(officialBusinessRequest, signatureLookup)
     };
 
     // Fill the template with data

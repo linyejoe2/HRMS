@@ -3,6 +3,21 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.19.0] - 2026-12-03 - DOCX Signature Times & HR Signature
+
+**Author**: Randy Lin
+
+### Added
+
+- All 4 DOCX forms show the signing time beneath each signer's name (substitute/witness/manager once they approve). New `{hrName}` placeholder in each template's 人事 cell shows the approving HR plus time, only when `status === 'approved'`. Logic lives in pure helpers in `frontend/src/utils/docxSignature.ts`.
+- New `approvedAt` field on Leave/PostClock/BusinessTrip/OfficialBusiness, set by the 4 HR `approve*Request()` methods.
+- `backend/src/scripts/backfillApprovedAt.ts`: one-time, idempotent backfill of `approvedAt` from `updatedAt` for already-approved records. **Run once per environment after deploying** (`docker compose exec backend node dist/scripts/backfillApprovedAt.js`).
+- Unit tests: backend Jest (`hrApprovalTimestamp.test.ts`, `backfillApprovedAt.test.ts`); frontend now has Vitest (`npm test`) covering the signature helpers and rendering against the real templates.
+
+### Changed
+
+- All 4 DOCX generators enable docxtemplater `linebreaks`, so `\n` now renders as a line break (e.g. official-business 參與人 is now one name per line).
+
 ## [1.18.2] - 2026-12-02 - Leave/Business-Trip/Official-Business DOCX Also Show Approving Manager's Name
 
 **Author**: Randy Lin

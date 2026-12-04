@@ -15,6 +15,7 @@ export interface IOfficialBusiness extends Document {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
   approvedBy?: string;
+  approvedAt?: Date;
   department: string;
   manager?: string;
   managerApproveStatus: 'pending' | 'approved' | 'rejected';
@@ -79,6 +80,9 @@ const officialBusinessSchema = new Schema<IOfficialBusiness>({
   },
   approvedBy: {
     type: String
+  },
+  approvedAt: {
+    type: Date
   },
   department: {
     type: String,

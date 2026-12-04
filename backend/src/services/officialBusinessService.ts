@@ -209,6 +209,7 @@ export class OfficialBusinessService {
 
     officialBusiness.status = 'approved';
     officialBusiness.approvedBy = approvedBy;
+    officialBusiness.approvedAt = new Date();
 
     // Append new supporting files if provided
     if (supportingInfo && supportingInfo.length > 0) {

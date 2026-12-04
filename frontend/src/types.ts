@@ -119,6 +119,7 @@ export interface LeaveRequest {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
   approvedBy?: string;
+  approvedAt?: string;
   substitute: string;
   substituteApproveStatus: ApproveStatus;
   substituteMemo?: string;
@@ -327,6 +328,7 @@ export interface PostClockRequest {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
   approvedBy?: string;
+  approvedAt?: string;
   witness: string;
   witnessApproveStatus: ApproveStatus;
   witnessMemo?: string;
@@ -378,6 +380,7 @@ export interface BusinessTripRequest {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
   approvedBy?: string;
+  approvedAt?: string;
   manager?: string;
   managerApproveStatus: ApproveStatus;
   managerMemo?: string;
@@ -413,6 +416,7 @@ export interface OfficialBusinessRequest {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string; // Reason for rejection or cancellation
   approvedBy?: string; // empID of the approver/rejector/canceller
+  approvedAt?: string;
   department: string;
   manager?: string;
   managerApproveStatus: ApproveStatus;

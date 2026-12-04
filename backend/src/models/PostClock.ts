@@ -16,6 +16,7 @@ export interface IPostClock extends Document {
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
   approvedBy?: string;
+  approvedAt?: Date;
   witness: string;
   witnessApproveStatus: 'pending' | 'approved' | 'rejected';
   witnessMemo?: string;
@@ -85,6 +86,9 @@ const postClockSchema = new Schema<IPostClock>({
   },
   approvedBy: {
     type: String
+  },
+  approvedAt: {
+    type: Date
   },
   witness: {
     type: String,

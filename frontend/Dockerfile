@@ -3,10 +3,11 @@ FROM node:21-alpine AS build
 
 WORKDIR /app
 
-# Copy package files
+# Install exactly what package-lock.json pins; this layer is cached until package*.json changes.
+# The Linux binaries for esbuild/rollup are pinned in optionalDependencies because a lockfile
+# generated on Windows omits them (npm/cli#4828) — bump them together with vite/rollup.
 COPY package*.json ./
-RUN rm -rf package-lock.json
-RUN npm i
+RUN npm ci --no-audit --no-fund
 
 # Copy source code
 COPY . .
