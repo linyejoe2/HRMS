@@ -273,9 +273,9 @@ export interface AttendanceRecord {
   department?: string;
   date: string;
   clockInTime?: string;
-  clockInSource?: '打卡' | '補單' | '因公免刷卡';
+  clockInSource?: '打卡' | '補單' | '因公免刷卡' | '因公未登記';
   clockOutTime?: string;
-  clockOutSource?: '打卡' | '補單' | '因公免刷卡';
+  clockOutSource?: '打卡' | '補單' | '因公免刷卡' | '因公未登記';
   workDuration?: number; // in minutes
   status?: string; // Holiday status if applicable
   holidayName?: string; // Holiday name if applicable
@@ -343,9 +343,19 @@ export interface PostClockRequest {
   updatedAt?: string;
 }
 
+// One registered trip day (登記上下班時間). clockIn/clockOut are independent; a missing
+// side means "not clocked". `date` is absent on legacy entries (day implied by clockIn).
 export interface BusinessTripClockTime {
-  clockIn: string;
-  clockOut: string;
+  date?: string;
+  clockIn?: string;
+  clockOut?: string;
+}
+
+// Payload for PUT /businesstrip/:id/clock-times — date is the Taipei day 'YYYY-MM-DD'
+export interface BusinessTripClockTimeRegistration {
+  date: string;
+  clockIn?: string;
+  clockOut?: string;
 }
 
 export interface BusinessTripRequestForm {
@@ -357,7 +367,6 @@ export interface BusinessTripRequestForm {
   transportation?: string; // Mode of transportation
   estimatedCost?: number; // Estimated cost
   notes?: string; // Additional notes
-  clockTimes?: BusinessTripClockTime[]; // Per-day clock-in/out during the trip; defaults to standard hours when omitted
   supportingInfo?: File[]; // Array of files (jpg, png, doc, docx, pdf) - 相關資料
   rejectionReason?: string; // optional HR memo written when creating this request on the employee's behalf (hrMode)
 }
@@ -375,7 +384,8 @@ export interface BusinessTripRequest {
   transportation?: string;
   estimatedCost?: number;
   notes?: string;
-  clockTimes?: BusinessTripClockTime[]; // Per-day clock-in/out during the trip; employee-editable any time
+  clockTimes?: BusinessTripClockTime[]; // Per-day clock-in/out registered by the employee (登記上下班時間)
+  clockTimesRegistered?: boolean; // true = unregistered side counts as no punch; absent on legacy trips (attendance falls back to clockTimes / standard hours)
   supportingInfo?: string[]; // Array of file paths/URLs - 相關資料
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;

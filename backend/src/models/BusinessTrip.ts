@@ -1,9 +1,13 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import { Counter } from './Counter';
 
+// One registered day of a trip. clockIn/clockOut are registered independently;
+// a missing side means "not clocked". `date` (Taipei midnight) is absent on
+// legacy entries, where the day is implied by clockIn.
 export interface IBusinessTripClockTime {
-  clockIn: Date;
-  clockOut: Date;
+  date?: Date;
+  clockIn?: Date;
+  clockOut?: Date;
 }
 
 export interface IBusinessTrip extends Document {
@@ -19,7 +23,8 @@ export interface IBusinessTrip extends Document {
   transportation?: string; // Mode of transportation
   estimatedCost?: number; // Estimated cost
   notes?: string; // Additional notes
-  clockTimes: IBusinessTripClockTime[]; // Per-day clock-in/out during the trip; defaulted from constants.ts on create, editable by the employee any time
+  clockTimes: IBusinessTripClockTime[]; // Per-day clock-in/out registered by the employee (登記上下班時間); empty on create
+  clockTimesRegistered?: boolean; // true = clockTimes follow the registration rule (unregistered = no punch); absent on legacy trips, whose attendance falls back to clockTimes or standard hours
   supportingInfo?: string[]; // Array of file paths or URLs to supporting documents (相關資料)
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string;
@@ -35,8 +40,9 @@ export interface IBusinessTrip extends Document {
 }
 
 const clockTimeSchema = new Schema<IBusinessTripClockTime>({
-  clockIn: { type: Date, required: true },
-  clockOut: { type: Date, required: true }
+  date: { type: Date },
+  clockIn: { type: Date },
+  clockOut: { type: Date }
 }, { _id: false });
 
 const businessTripSchema = new Schema<IBusinessTrip>({
@@ -89,6 +95,9 @@ const businessTripSchema = new Schema<IBusinessTrip>({
   clockTimes: {
     type: [clockTimeSchema],
     default: []
+  },
+  clockTimesRegistered: {
+    type: Boolean
   },
   supportingInfo: {
     type: [String]

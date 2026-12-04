@@ -15,6 +15,7 @@ import {
 import { getDepartmentDescription } from '@/services/variableService';
 import { leaveDisplaynameConverter } from '@/services/leaveService';
 import { toTaipeiString } from '@/utils/util/utility';
+import { formatClockTime, formatTripDay, getClockTimeDisplayRows } from '@/utils/businessTripClockTimes';
 import { getRequesterEmpID, getRequesterName } from '@/services/pendingManagerService';
 import { employeeAPI } from '@/services/api';
 import FilePreviewDialog from './FilePreviewDialog';
@@ -116,6 +117,7 @@ const RequestDetailModal: React.FC<RequestDetailModalProps> = ({ open, onClose, 
       }
       case 'businessTrip': {
         const d = data as BusinessTripRequest;
+        const clockRows = getClockTimeDisplayRows(d);
         return (
           <>
             <DetailField label="目的地" value={d.destination} />
@@ -125,12 +127,14 @@ const RequestDetailModal: React.FC<RequestDetailModalProps> = ({ open, onClose, 
             <DetailField label="交通方式" value={d.transportation} />
             <DetailField label="預估費用" value={d.estimatedCost ? `NT$ ${d.estimatedCost.toLocaleString()}` : undefined} />
             <DetailField label="因公事由/說明" value={d.purpose} sm={12} />
-            {d.clockTimes && d.clockTimes.length > 0 && (
+            {clockRows.length > 0 && (
               <DetailField
-                label="每日上下班時間"
+                label="登記上下班時間"
                 sm={12}
-                value={d.clockTimes
-                  .map((c, i) => `第 ${i + 1} 天：${toTaipeiString(c.clockIn)} - ${toTaipeiString(c.clockOut)}`)
+                value={clockRows
+                  .map(row =>
+                    `${formatTripDay(row.date)}　上班 ${formatClockTime(row.clockIn) || '未登記'}　下班 ${formatClockTime(row.clockOut) || '未登記'}`
+                  )
                   .join('\n')}
               />
             )}

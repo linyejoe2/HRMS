@@ -1,24 +1,30 @@
 import * as XLSX from 'xlsx';
 import dayjs from 'dayjs';
 import { BusinessTripRequest } from '../types';
+import { formatClockTime, getClockTimeDisplayRows } from './businessTripClockTimes';
 
-// Downloads a per-day breakdown of a business trip's recorded clock-in/out times.
-// No-op when there's nothing recorded yet, since an empty workbook isn't useful.
-export const generateBusinessTripClockTimesExcel = (businessTripRequest: BusinessTripRequest): void => {
-  const clockTimes = businessTripRequest.clockTimes;
-  if (!clockTimes || clockTimes.length === 0) return;
-
-  const excelData = clockTimes.map((entry, index) => ({
+/**
+ * One sheet row per trip day with the registered clock-in/out (blank = not registered).
+ * Legacy trips list only their recorded entries.
+ */
+export const buildBusinessTripClockTimesRows = (businessTripRequest: BusinessTripRequest) =>
+  getClockTimeDisplayRows(businessTripRequest).map((row, index) => ({
     '編號': `#${businessTripRequest.sequenceNumber || 'N/A'}`,
     '員工編號': businessTripRequest.empID,
     '姓名': businessTripRequest.name,
     '目的地': businessTripRequest.destination,
     '洽辦對象': businessTripRequest.contactPerson || '-',
     '天數': `第 ${index + 1} 天`,
-    '日期': dayjs(entry.clockIn).format('YYYY/MM/DD'),
-    '上班時間': dayjs(entry.clockIn).format('HH:mm'),
-    '下班時間': dayjs(entry.clockOut).format('HH:mm')
+    '日期': row.date.replace(/-/g, '/'),
+    '上班時間': formatClockTime(row.clockIn),
+    '下班時間': formatClockTime(row.clockOut)
   }));
+
+// Downloads a per-day breakdown of a business trip's registered clock-in/out times.
+// No-op when there are no rows (legacy trip with nothing recorded).
+export const generateBusinessTripClockTimesExcel = (businessTripRequest: BusinessTripRequest): void => {
+  const excelData = buildBusinessTripClockTimesRows(businessTripRequest);
+  if (excelData.length === 0) return;
 
   const worksheet = XLSX.utils.json_to_sheet(excelData);
   worksheet['!cols'] = [

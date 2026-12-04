@@ -1,46 +1,75 @@
 import { BusinessTrip, IBusinessTrip, IBusinessTripClockTime, Employee } from '../models';
 import { APIError } from '../middleware/errorHandler';
-import { dayjsToTz } from '../util/utility';
-import { CONST } from '../constants';
-import { Dayjs } from 'dayjs';
+import { dayjsToTz, dayjsTz } from '../util/utility';
 
-// Builds one clock-in/out pair per day of the trip: the actual trip start/end time
-// on the first/last day, and the standard work-start/work-end time (from constants.ts)
-// on every day in between — mirrors how AttendanceTab.tsx bounds each day's segment.
-function buildDefaultClockTimes(tripStart: Dayjs, tripEnd: Dayjs): IBusinessTripClockTime[] {
-  const { workStart, workEnd } = CONST.workingTime;
-  const firstDay = tripStart.startOf('day');
-  const lastDay = tripEnd.startOf('day');
-  const clockTimes: IBusinessTripClockTime[] = [];
-
-  for (let cursor = firstDay; !cursor.isAfter(lastDay); cursor = cursor.add(1, 'day')) {
-    const isFirstDay = cursor.isSame(firstDay, 'day');
-    const isLastDay = cursor.isSame(lastDay, 'day');
-
-    const clockIn = isFirstDay
-      ? tripStart
-      : cursor.hour(workStart.hour).minute(workStart.minute).second(0).millisecond(0);
-    const clockOut = isLastDay
-      ? tripEnd
-      : cursor.hour(workEnd.hour).minute(workEnd.minute).second(0).millisecond(0);
-
-    clockTimes.push({ clockIn: clockIn.toDate(), clockOut: clockOut.toDate() });
-  }
-
-  return clockTimes;
+export interface ClockTimeRegistrationInput {
+  date: string; // trip day, 'YYYY-MM-DD' in Asia/Taipei
+  clockIn?: string | null;
+  clockOut?: string | null;
 }
 
-// Validates and converts caller-supplied clock-in/out pairs, applying the same
-// tz-parsing and clockOut-after-clockIn rule used by updateClockTimes.
-function parseClockTimes(clockTimes: { clockIn: string; clockOut: string }[]): IBusinessTripClockTime[] {
-  return clockTimes.map(({ clockIn, clockOut }) => {
-    const clockInDayjs = dayjsToTz(clockIn);
-    const clockOutDayjs = dayjsToTz(clockOut);
-    if (!clockOutDayjs.isAfter(clockInDayjs)) {
-      throw new APIError('下班時間必須晚於上班時間', 400);
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Validates the employee's 登記上下班時間 submission for one trip and converts it
+ * to stored entries. Clock-in and clock-out are independent: either may be blank
+ * (= not clocked). Days with neither are dropped, so an empty result is valid and
+ * clears every registration.
+ */
+export function parseClockTimeRegistrations(
+  entries: ClockTimeRegistrationInput[],
+  tripStart: Date,
+  tripEnd: Date
+): IBusinessTripClockTime[] {
+  if (!Array.isArray(entries)) {
+    throw new APIError('上下班時間格式錯誤', 400);
+  }
+
+  const firstDay = dayjsToTz(tripStart).startOf('day');
+  const lastDay = dayjsToTz(tripEnd).startOf('day');
+  const seen = new Set<string>();
+  const result: IBusinessTripClockTime[] = [];
+
+  for (const entry of entries) {
+    if (!entry || typeof entry.date !== 'string' || !DAY_KEY.test(entry.date)) {
+      throw new APIError('上下班時間格式錯誤', 400);
     }
-    return { clockIn: clockInDayjs.toDate(), clockOut: clockOutDayjs.toDate() };
-  });
+    const day = dayjsTz(entry.date).startOf('day');
+    if (!day.isValid() || day.isBefore(firstDay) || day.isAfter(lastDay)) {
+      throw new APIError(`${entry.date} 不在出差期間內`, 400);
+    }
+    if (seen.has(entry.date)) {
+      throw new APIError(`${entry.date} 重複登記`, 400);
+    }
+    seen.add(entry.date);
+
+    const parseSide = (value: string | null | undefined, label: string) => {
+      if (!value) return undefined;
+      const time = dayjsToTz(value);
+      if (!time.isValid()) {
+        throw new APIError(`${entry.date} ${label}格式錯誤`, 400);
+      }
+      if (!time.isSame(day, 'day')) {
+        throw new APIError(`${entry.date} ${label}必須在當日`, 400);
+      }
+      return time;
+    };
+    const clockIn = parseSide(entry.clockIn, '上班時間');
+    const clockOut = parseSide(entry.clockOut, '下班時間');
+
+    if (clockIn && clockOut && !clockOut.isAfter(clockIn)) {
+      throw new APIError(`${entry.date} 下班時間必須晚於上班時間`, 400);
+    }
+    if (!clockIn && !clockOut) continue;
+
+    result.push({
+      date: day.toDate(),
+      ...(clockIn && { clockIn: clockIn.toDate() }),
+      ...(clockOut && { clockOut: clockOut.toDate() })
+    });
+  }
+
+  return result.sort((a, b) => a.date!.getTime() - b.date!.getTime());
 }
 
 export class BusinessTripService {
@@ -53,7 +82,6 @@ export class BusinessTripService {
     transportation?: string;
     estimatedCost?: number;
     notes?: string;
-    clockTimes?: { clockIn: string; clockOut: string }[];
     supportingInfo?: string[];
     agent?: string;
     rejectionReason?: string;
@@ -71,12 +99,6 @@ export class BusinessTripService {
       throw new APIError('Trip end date must be after start date', 400);
     }
 
-    // Let the applicant fill in per-day clock-in/out times up front; fall back to
-    // the standard-hours default (same logic used when none were provided) otherwise.
-    const clockTimes = businessTripData.clockTimes && businessTripData.clockTimes.length > 0
-      ? parseClockTimes(businessTripData.clockTimes)
-      : buildDefaultClockTimes(tripStart, tripEnd);
-
     const businessTrip = new BusinessTrip({
       empID,
       name: employee.name,
@@ -89,7 +111,10 @@ export class BusinessTripService {
       transportation: businessTripData.transportation,
       estimatedCost: businessTripData.estimatedCost,
       notes: businessTripData.notes,
-      clockTimes,
+      // Nothing is pre-filled: the employee registers each day's clock-in/out
+      // later via updateClockTimes, and an unregistered side counts as no punch.
+      clockTimes: [],
+      clockTimesRegistered: true,
       supportingInfo: businessTripData.supportingInfo,
       status: 'created',
       agent: businessTripData.agent,
@@ -102,15 +127,15 @@ export class BusinessTripService {
   }
 
   /**
-   * Let the employee record/adjust their actual clock-in/out times during the trip.
-   * Allowed regardless of status ('created' or 'approved') so it works even after
-   * the trip has already been approved; blocked once the request is rejected/cancelled
-   * since it never happened.
+   * 登記上下班時間: the employee registers (or clears) each trip day's clock-in and
+   * clock-out separately. The submission replaces all previous registrations.
+   * Allowed while 'created' or 'approved'; blocked once rejected/cancelled since the
+   * trip never happened. Saving also moves a legacy trip onto the registration rule.
    */
   static async updateClockTimes(
     businessTripId: string,
     requesterEmpID: string,
-    clockTimes: { clockIn: string; clockOut: string }[]
+    clockTimes: ClockTimeRegistrationInput[]
   ): Promise<IBusinessTrip> {
     const businessTrip = await BusinessTrip.findById(businessTripId);
     if (!businessTrip) {
@@ -125,11 +150,8 @@ export class BusinessTripService {
       throw new APIError('此申請已被拒絕或取消，無法修改上下班時間', 400);
     }
 
-    if (!Array.isArray(clockTimes) || clockTimes.length === 0) {
-      throw new APIError('請至少提供一組上下班時間', 400);
-    }
-
-    businessTrip.clockTimes = parseClockTimes(clockTimes);
+    businessTrip.clockTimes = parseClockTimeRegistrations(clockTimes, businessTrip.tripStart, businessTrip.tripEnd);
+    businessTrip.clockTimesRegistered = true;
 
     return await businessTrip.save();
   }

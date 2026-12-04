@@ -174,7 +174,7 @@ Business-trip, post-clock, and official-business requests carry the same `manage
 
 Business-trip (`/api/businesstrip`), post-clock (`/api/postclock`), and official-business (`/api/officialbusiness`) expose the equivalent `/pending/manager`, `/:id/manager-approve`, `/:id/manager-reject`, and `PUT`/`DELETE /:id/supporting-info` routes (no substitute step). Post-clock additionally requires a `witness` empID on `/create` and exposes `GET /pending/witness` plus `PUT /:id/witness-approve`/`/:id/witness-reject`; manager review is blocked until the witness approves.
 
-Business-trip requests also carry an optional `contactPerson` (洽辦對象) field and a `clockTimes: { clockIn, clockOut }[]` field (one pair per work day). `clockTimes` can be supplied up front on `/create` — the frontend only sends days the employee has marked as a work day (weekends excluded by default, but toggleable per day) — or left out, in which case it's defaulted from `constants.ts`'s working-time schedule. `PUT /api/businesstrip/:id/clock-times` still lets the employee record/adjust it at any time, even after approval.
+Business-trip requests also carry an optional `contactPerson` (洽辦對象) field and a `clockTimes: { date, clockIn?, clockOut? }[]` field — the employee's 登記上下班時間, one entry per registered trip day. Nothing is set on `/create` (any `clockTimes` sent is ignored); the applicant registers later via `PUT /api/businesstrip/:id/clock-times` with body `{ clockTimes: [{ date: 'YYYY-MM-DD', clockIn?, clockOut? }] }`, which replaces all previous registrations (an empty list clears them). Clock-in and clock-out are independent and either may be blank (= not clocked). Rejected: days outside the trip, a time not on its row's Taipei day, clock-out not after clock-in, duplicate days, non-applicants, rejected/cancelled trips. New trips are flagged `clockTimesRegistered: true`; legacy trips without the flag keep their old attendance behaviour.
 
 **Approvals (`/api/approvals`)**
 
@@ -306,7 +306,7 @@ theme.ts            # MUI theme configuration
 - Date range queries and reporting
 - Individual and department-level analytics
 - Integration with existing attendance systems
-- Business trips: uses the employee's own recorded per-day clock-in/out (`clockTimes`) when available, falling back to a computed work-hour estimate otherwise
+- Business trips (approved only): the employee's registered clock-in/out count as punches (source 「因公免刷卡」, earliest in / latest out wins against card punches and 補單). On a past/today trip workday, a side with no time from any source shows 「因公未登記」 (so a fully unregistered day is 缺勤); unregistered weekends, holidays and future days add no row. Legacy trips (created before 1.20.0) still use their recorded `clockTimes`, or a standard-work-hours estimate when none were recorded
 
 **Testing**
 

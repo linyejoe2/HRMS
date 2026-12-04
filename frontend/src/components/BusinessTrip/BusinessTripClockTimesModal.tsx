@@ -8,16 +8,27 @@ import {
   Typography,
   Box,
   Divider,
-  Switch,
-  FormControlLabel
+  Chip,
+  Alert
 } from '@mui/material';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import dayjs, { Dayjs } from 'dayjs';
 import { toast } from 'react-toastify';
-import { businessTripAPI, constantsAPI } from '../../services/api';
+import { businessTripAPI } from '../../services/api';
 import { BusinessTripRequest } from '../../types';
+import { toTaipeiString } from '../../utils/util/utility';
+import {
+  ClockRegistrationRow,
+  buildRegistrationRows,
+  combineDayAndTime,
+  dayKey,
+  formatTripDay,
+  isRegistrationRowInvalid,
+  isWeekendDay,
+  toRegistrationPayload
+} from '../../utils/businessTripClockTimes';
 
 interface BusinessTripClockTimesModalProps {
   open: boolean;
@@ -26,203 +37,115 @@ interface BusinessTripClockTimesModalProps {
   onSaved: () => void;
 }
 
-interface ClockTimeRow {
-  clockIn: Dayjs | null;
-  clockOut: Dayjs | null;
-  isWorkDay: boolean;
-  day: Dayjs; // calendar day this row belongs to; clockIn/clockOut are restricted to within it
-}
+type Side = 'clockIn' | 'clockOut';
 
-const WEEKDAY_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-
-// Mirrors backend's buildDefaultClockTimes: one row per day of the trip, using the
-// real trip start/end on the first/last day and the standard work hours in between.
-const buildDefaultRows = (
-  tripStart: Dayjs,
-  tripEnd: Dayjs,
-  workStart: { hour: number; minute: number },
-  workEnd: { hour: number; minute: number }
-): ClockTimeRow[] => {
-  const firstDay = tripStart.startOf('day');
-  const lastDay = tripEnd.startOf('day');
-  const rows: ClockTimeRow[] = [];
-
-  for (let cursor = firstDay; !cursor.isAfter(lastDay); cursor = cursor.add(1, 'day')) {
-    const isFirstDay = cursor.isSame(firstDay, 'day');
-    const isLastDay = cursor.isSame(lastDay, 'day');
-    const clockIn = isFirstDay
-      ? tripStart
-      : cursor.hour(workStart.hour).minute(workStart.minute).second(0).millisecond(0);
-    const clockOut = isLastDay
-      ? tripEnd
-      : cursor.hour(workEnd.hour).minute(workEnd.minute).second(0).millisecond(0);
-    // Default Saturday/Sunday to non-work days; still toggleable by the employee
-    const isWorkDay = cursor.day() !== 0 && cursor.day() !== 6;
-    rows.push({ clockIn, clockOut, isWorkDay, day: cursor });
-  }
-
-  return rows;
-};
-
+// 登記上下班時間: the employee registers each trip day's clock-in and clock-out
+// separately. Anything left blank counts as not clocked.
 const BusinessTripClockTimesModal: React.FC<BusinessTripClockTimesModalProps> = ({
   open,
   onClose,
   request,
   onSaved
 }) => {
-  const [rows, setRows] = useState<ClockTimeRow[]>([]);
+  const [rows, setRows] = useState<ClockRegistrationRow[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open || !request) {
-      setRows([]);
-      return;
-    }
-
-    if (request.clockTimes && request.clockTimes.length > 0) {
-      setRows(
-        request.clockTimes.map(entry => ({
-          clockIn: dayjs(entry.clockIn),
-          clockOut: dayjs(entry.clockOut),
-          isWorkDay: true,
-          day: dayjs(entry.clockIn).startOf('day')
-        }))
-      );
-      return;
-    }
-
-    // No clockTimes recorded yet (e.g. a request created before this feature
-    // existed) — initialize one row per day using the same default logic
-    // applied at request creation.
-    let active = true;
-    constantsAPI.getAll()
-      .then(response => {
-        if (!active) return;
-        const { workStart, workEnd } = response.data.data.workingTime;
-        setRows(buildDefaultRows(dayjs(request.tripStart), dayjs(request.tripEnd), workStart, workEnd));
-      })
-      .catch(() => {
-        if (active) setRows([{
-          clockIn: dayjs(request.tripStart),
-          clockOut: dayjs(request.tripEnd),
-          isWorkDay: true,
-          day: dayjs(request.tripStart).startOf('day')
-        }]);
-      });
-
-    return () => {
-      active = false;
-    };
+    setRows(open && request ? buildRegistrationRows(request) : []);
   }, [open, request]);
 
-  // Merges the picked time-of-day with the row's fixed calendar day, since the
-  // pickers now only select a time (the date is implied by the row itself).
-  const mergeTimeWithDay = (day: Dayjs, value: Dayjs | null): Dayjs | null =>
-    value ? day.hour(value.hour()).minute(value.minute()).second(0).millisecond(0) : null;
+  const today = dayKey(new Date());
+  // Legacy trip with nothing recorded: attendance currently assumes standard hours
+  const isLegacyAutoFilled = !!request && !request.clockTimesRegistered && !(request.clockTimes?.length);
 
-  const handleClockInChange = (index: number, value: Dayjs | null) => {
-    setRows(prev => prev.map((row, i) => (i === index ? { ...row, clockIn: mergeTimeWithDay(row.day, value) } : row)));
+  const setTime = (index: number, side: Side, value: Dayjs | null) => {
+    setRows(prev => prev.map((row, i) => (i === index ? { ...row, [side]: combineDayAndTime(row.date, value) } : row)));
   };
 
-  const handleClockOutChange = (index: number, value: Dayjs | null) => {
-    setRows(prev => prev.map((row, i) => (i === index ? { ...row, clockOut: mergeTimeWithDay(row.day, value) } : row)));
-  };
-
-  const handleWorkDayToggle = (index: number) => {
-    setRows(prev => prev.map((row, i) => (i === index ? { ...row, isWorkDay: !row.isWorkDay } : row)));
-  };
-
-  // Non-work days don't need valid clock times since they're excluded from saving
-  const isRowInvalid = (row: ClockTimeRow) =>
-    row.isWorkDay && (!row.clockIn || !row.clockOut || !row.clockOut.isAfter(row.clockIn));
-
-  const hasInvalidRow = rows.some(isRowInvalid);
-  const workDayRows = rows.filter(row => row.isWorkDay);
+  const hasInvalidRow = rows.some(isRegistrationRowInvalid);
 
   const handleSave = async () => {
-    if (!request?._id || hasInvalidRow || workDayRows.length === 0) return;
+    if (!request?._id || hasInvalidRow) return;
 
     setSaving(true);
     try {
-      await businessTripAPI.updateClockTimes(
-        request._id,
-        workDayRows.map(row => ({
-          clockIn: row.clockIn!.toISOString(),
-          clockOut: row.clockOut!.toISOString()
-        }))
-      );
-      toast.success('上下班時間已更新');
+      await businessTripAPI.updateClockTimes(request._id, toRegistrationPayload(rows));
+      toast.success('上下班時間已登記');
       onSaved();
       onClose();
     } catch (error: any) {
-      console.error('Error updating business trip clock times:', error);
-      toast.error(error.response?.data?.message || '更新上下班時間失敗');
+      console.error('Error registering business trip clock times:', error);
+      toast.error(error.response?.data?.message || '登記上下班時間失敗');
     } finally {
       setSaving(false);
     }
   };
 
+  const renderPicker = (row: ClockRegistrationRow, index: number, side: Side) => {
+    const isOut = side === 'clockOut';
+    const invalid = isOut && isRegistrationRowInvalid(row);
+    const value = row[side];
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, flex: 1, minWidth: 220 }}>
+        <TimePicker
+          label={isOut ? '下班時間' : '上班時間'}
+          value={value ? dayjs(value) : null}
+          onChange={(picked) => setTime(index, side, picked)}
+          format="HH:mm"
+          timeSteps={{ minutes: 1 }}
+          ampm={false}
+          minTime={isOut && row.clockIn ? dayjs(row.clockIn) : undefined}
+          slotProps={{
+            field: { clearable: true },
+            textField: {
+              fullWidth: true,
+              placeholder: '未登記',
+              error: invalid,
+              helperText: invalid ? '下班時間必須晚於上班時間' : undefined
+            }
+          }}
+        />
+        {row.date === today && (
+          <Button size="small" sx={{ mt: 1, whiteSpace: 'nowrap' }} onClick={() => setTime(index, side, dayjs())}>
+            現在
+          </Button>
+        )}
+      </Box>
+    );
+  };
+
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>填寫/修改出差期間上下班時間</DialogTitle>
+      <DialogTitle>登記上下班時間</DialogTitle>
       <DialogContent>
+        {request && (
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            #{request.sequenceNumber} {request.destination}｜{toTaipeiString(request.tripStart)} ~ {toTaipeiString(request.tripEnd)}
+          </Typography>
+        )}
+        <Alert severity="info" sx={{ mb: 2 }}>
+          上班、下班可分開登記。未登記的時間視同未打卡，出勤管理會顯示「因公未登記」。
+        </Alert>
+        {isLegacyAutoFilled && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            此申請建立於舊版，出勤目前以標準工時計算；儲存後將改為依登記的時間計算。
+          </Alert>
+        )}
         <LocalizationProvider dateAdapter={AdapterDayjs}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {rows.map((row, index) => (
-              <Box key={index}>
+              <Box key={row.date}>
                 {index > 0 && <Divider sx={{ mb: 2 }} />}
-                <FormControlLabel
-                  sx={{ ml: 0, mb: 0.5 }}
-                  control={
-                    <Switch
-                      size="small"
-                      checked={row.isWorkDay}
-                      onChange={() => handleWorkDayToggle(index)}
-                    />
-                  }
-                  label={
-                    <Typography variant="subtitle2" color="text.secondary">
-                      第 {index + 1} 天 {row.clockIn ? `${WEEKDAY_NAMES[row.clockIn.day()]}（${row.clockIn.format('YYYY/MM/DD')}）` : ''}
-                      {!row.isWorkDay && '（非工作日）'}
-                    </Typography>
-                  }
-                />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    第 {index + 1} 天 {formatTripDay(row.date)}
+                  </Typography>
+                  {row.date === today && <Chip label="今天" size="small" color="primary" />}
+                  {isWeekendDay(row.date) && <Chip label="非工作日" size="small" />}
+                </Box>
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                  <TimePicker
-                    label="上班時間"
-                    value={row.clockIn}
-                    onChange={(value) => handleClockInChange(index, value)}
-                    format="HH:mm"
-                    timeSteps={{ minutes: 1 }}
-                    ampm={false}
-                    disabled={!row.isWorkDay}
-                    slotProps={{
-                      textField: {
-                        required: row.isWorkDay,
-                        fullWidth: true,
-                        sx: { minWidth: 220, flex: 1 }
-                      }
-                    }}
-                  />
-                  <TimePicker
-                    label="下班時間"
-                    value={row.clockOut}
-                    onChange={(value) => handleClockOutChange(index, value)}
-                    format="HH:mm"
-                    timeSteps={{ minutes: 1 }}
-                    ampm={false}
-                    minTime={row.clockIn ?? undefined}
-                    disabled={!row.isWorkDay}
-                    slotProps={{
-                      textField: {
-                        required: row.isWorkDay,
-                        fullWidth: true,
-                        sx: { minWidth: 220, flex: 1 },
-                        error: isRowInvalid(row),
-                        helperText: isRowInvalid(row) ? '下班時間必須晚於上班時間' : undefined
-                      }
-                    }}
-                  />
+                  {renderPicker(row, index, 'clockIn')}
+                  {renderPicker(row, index, 'clockOut')}
                 </Box>
               </Box>
             ))}
@@ -233,11 +156,7 @@ const BusinessTripClockTimesModal: React.FC<BusinessTripClockTimesModalProps> = 
         <Button onClick={onClose} disabled={saving}>
           取消
         </Button>
-        <Button
-          onClick={handleSave}
-          variant="contained"
-          disabled={saving || hasInvalidRow || workDayRows.length === 0}
-        >
+        <Button onClick={handleSave} variant="contained" disabled={saving || hasInvalidRow || !request}>
           {saving ? '儲存中...' : '儲存'}
         </Button>
       </DialogActions>

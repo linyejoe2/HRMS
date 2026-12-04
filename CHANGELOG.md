@@ -3,6 +3,27 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.20.0] - 2026-12-04 - Business Trip: 登記上下班時間 (Clock Time Registration)
+
+**Author**: Randy Lin
+
+### Changed
+
+- Business-trip clock times are now registered by the employee instead of pre-filled. Creating a request no longer collects per-day times (the create modal shows a hint instead, and the backend ignores any `clockTimes` sent); new trips start empty with `clockTimesRegistered: true`.
+- The list action 「填寫/修改出差期間上下班時間」 is now 「登記上下班時間」: one row per trip day (marked 今天 / 非工作日), with independent, clearable 上班/下班 pickers and a 「現在」 button on today's row. Blank means not clocked.
+- `PUT /api/businesstrip/:id/clock-times` takes `[{ date: 'YYYY-MM-DD', clockIn?, clockOut? }]` and replaces all registrations; an empty list is allowed. It validates days within the trip, times on their own Taipei day, clock-out after clock-in, and no duplicate days (`parseClockTimeRegistrations`). Saving also moves a legacy trip onto the new rule.
+- 出勤管理: registered sides count as 「因公免刷卡」 punches. On past/today trip workdays, a side with no time from any source shows 「因公未登記」 (orange), so an unregistered day is 缺勤. Unregistered weekends, holidays and future days add no row. Merge logic moved to `frontend/src/utils/businessTripClockTimes.ts`.
+- The detail modal and the clock-time Excel list every trip day, with 未登記/blank for missing sides.
+- Model: `clockTimes` entries are now `{ date?, clockIn?, clockOut? }` (all optional; `date` is absent on legacy entries). New `clockTimesRegistered` flag.
+
+### Compatibility
+
+- No migration is needed. Trips without `clockTimesRegistered` keep their previous attendance behaviour: recorded `clockTimes`, or the standard-work-hours estimate when none were recorded. The registration modal warns before a save switches such a trip to the new rule.
+
+### Added
+
+- Unit tests: backend `businessTripClockTimes.test.ts` (14) and frontend `businessTripClockTimes.test.ts` (19).
+
 ## [1.19.1] - 2026-12-04 - Frontend Prebuilt on Dev Machine; Prod Runs No npm
 
 **Author**: Randy Lin

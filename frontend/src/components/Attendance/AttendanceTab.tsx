@@ -21,8 +21,9 @@ import { toast } from 'react-toastify';
 import StatusChip from './StatusChip';
 import { fuzzySearchAttendance } from '@/utils/fuzzySearch';
 import { getDepartmentDescription, getDepartments } from '@/services/variableService';
-import { toTaipeiDate, dayjsToTz } from '../../utils/util/utility';
+import { toTaipeiDate } from '../../utils/util/utility';
 import { AttendanceLog, calcAttendanceStatuses } from '../../utils/attendanceUtils';
+import { applyBusinessTripToAttendance, dayKey as tripDayKey, isWeekendDay, UNREGISTERED_SOURCE } from '../../utils/businessTripClockTimes';
 import dayjs from 'dayjs';
 
 const AttendanceTab: React.FC = () => {
@@ -48,6 +49,12 @@ const AttendanceTab: React.FC = () => {
     const date = new Date(timeString);
     return date.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
   };
+
+  // A business-trip day the employee didn't register stands out from ordinary sources
+  const renderSourceCell = (params: GridRenderCellParams) =>
+    params.value === UNREGISTERED_SOURCE
+      ? <Typography variant="body2" color="warning.main" sx={{ lineHeight: 'inherit' }}>{params.value}</Typography>
+      : params.value;
 
   // Format work hours for display
   const formatWorkDuration = (duration?: number) => {
@@ -188,62 +195,23 @@ const AttendanceTab: React.FC = () => {
         }
       });
 
-      // Process businessTrip records
+      // Process businessTrip records: registered clock-in/out (登記上下班時間) count as
+      // punches; an unregistered side on a trip workday shows as 「因公未登記」.
+      // Record keys use 'YYYY/MM/DD' while the helper works in 'YYYY-MM-DD'.
+      const toRecordDate = (date: string) => date.replace(/-/g, '/');
+      const tripOptions = {
+        workStart,
+        workEnd,
+        isNonWorkDay: (date: string) => isWeekendDay(date) || holidayMap.has(toRecordDate(date)),
+        today: tripDayKey(new Date())
+      };
       businessTrips.forEach((bt: any) => {
-
         if (hiddenFromAttendanceEmpIDs.has(bt.empID)) return;
-
-        // Prefer the employee's own recorded clock-in/out times when present,
-        // instead of the computed work-hour segments below.
-        if (bt.clockTimes && bt.clockTimes.length > 0) {
-          bt.clockTimes.forEach((entry: { clockIn: string; clockOut: string }) => {
-            const clockIn = dayjsToTz(entry.clockIn);
-            const clockOut = dayjsToTz(entry.clockOut);
-            const dateStr = toTaipeiDate(clockIn.toISOString());
-            const record = getOrCreateRecord(bt.empID, dateStr);
-
-            if (!record.clockInTime || dayjs(record.clockInTime).isAfter(clockIn)) {
-              record.clockInTime = clockIn.toISOString();
-              record.clockInSource = '因公免刷卡';
-            }
-            if (!record.clockOutTime || dayjs(record.clockOutTime).isBefore(clockOut)) {
-              record.clockOutTime = clockOut.toISOString();
-              record.clockOutSource = '因公免刷卡';
-            }
-          });
-          return;
-        }
-
-        const tripStart = dayjsToTz(bt.tripStart);
-        const tripEnd = dayjsToTz(bt.tripEnd);
-        const firstDay = tripStart.startOf('day');
-        const lastDay = tripEnd.startOf('day');
-
-        // Generate all dates in the trip range, bounding each day's clock-in/out
-        // to that day's own portion of the trip: the actual trip start/end time on
-        // the first/last day, otherwise the standard work-start/work-end time.
-        for (let cursor = firstDay; !cursor.isAfter(lastDay); cursor = cursor.add(1, 'day')) {
-          const isFirstDay = cursor.isSame(firstDay, 'day');
-          const isLastDay = cursor.isSame(lastDay, 'day');
-          const segmentStart = isFirstDay
-            ? tripStart
-            : cursor.hour(workStart.hour).minute(workStart.minute).second(0).millisecond(0);
-          const segmentEnd = isLastDay
-            ? tripEnd
-            : cursor.hour(workEnd.hour).minute(workEnd.minute).second(0).millisecond(0);
-
-          const dateStr = toTaipeiDate(cursor.toISOString());
-          const record = getOrCreateRecord(bt.empID, dateStr);
-
-          if (!record.clockInTime || dayjs(record.clockInTime).isAfter(segmentStart)) {
-            record.clockInTime = segmentStart.toISOString();
-            record.clockInSource = '因公免刷卡';
-          }
-          if (!record.clockOutTime || dayjs(record.clockOutTime).isBefore(segmentEnd)) {
-            record.clockOutTime = segmentEnd.toISOString();
-            record.clockOutSource = '因公免刷卡';
-          }
-        }
+        applyBusinessTripToAttendance(
+          bt,
+          (date) => getOrCreateRecord(bt.empID, toRecordDate(date)),
+          tripOptions
+        );
       });
 
       // Process leave records - create records for leave days
@@ -529,7 +497,8 @@ const AttendanceTab: React.FC = () => {
       field: 'clockInSource',
       headerName: '上班出勤狀態',
       flex: 1,
-      valueGetter: (_, row) => row.clockInSource || '-'
+      valueGetter: (_, row) => row.clockInSource || '-',
+      renderCell: renderSourceCell
     },
     {
       field: 'clockOutTime',
@@ -541,7 +510,8 @@ const AttendanceTab: React.FC = () => {
       field: 'clockOutSource',
       headerName: '下班出勤狀態',
       flex: 1,
-      valueGetter: (_, row) => row.clockOutSource || '-'
+      valueGetter: (_, row) => row.clockOutSource || '-',
+      renderCell: renderSourceCell
     },
     {
       field: 'workDuration',

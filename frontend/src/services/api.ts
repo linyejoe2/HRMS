@@ -1,5 +1,5 @@
 import axios, { AxiosResponse } from 'axios';
-import { AuthRequest, RegisterRequest, AuthResponse, Conversation, Message, AIRequest, AIResponse, AIModel, ChangePasswordRequest, UpdateProfileRequest, User, Document, AttendanceResponse, Employee, LeaveRequestForm, LeaveRequest, PostClockRequestForm, PostClockRequest, BusinessTripRequestForm, BusinessTripRequest, BusinessTripClockTime, OfficialBusinessRequestForm, OfficialBusinessRequest, LeaveAdjustment, Variable, CheckLeaveBalanceRes, CheckSubstituteConflictRes, PendingManagerItem, AppConstants } from '../types';
+import { AuthRequest, RegisterRequest, AuthResponse, Conversation, Message, AIRequest, AIResponse, AIModel, ChangePasswordRequest, UpdateProfileRequest, User, Document, AttendanceResponse, Employee, LeaveRequestForm, LeaveRequest, PostClockRequestForm, PostClockRequest, BusinessTripRequestForm, BusinessTripRequest, BusinessTripClockTimeRegistration, OfficialBusinessRequestForm, OfficialBusinessRequest, LeaveAdjustment, Variable, CheckLeaveBalanceRes, CheckSubstituteConflictRes, PendingManagerItem, AppConstants } from '../types';
 import { toast } from 'react-toastify';
 
 const API_BASE_URL = ""
@@ -600,10 +600,6 @@ export const businessTripAPI = {
     if (businessTripData.notes) {
       formData.append('notes', businessTripData.notes);
     }
-    if (businessTripData.clockTimes && businessTripData.clockTimes.length > 0) {
-      formData.append('clockTimes', JSON.stringify(businessTripData.clockTimes));
-    }
-
     if (businessTripData.supportingInfo && businessTripData.supportingInfo.length > 0) {
       businessTripData.supportingInfo.forEach((file) => {
         formData.append('supportingInfo', file);
@@ -662,8 +658,8 @@ export const businessTripAPI = {
   cancel: (id: string, reason?: string): Promise<AxiosResponse<{ error: boolean, message: string, data: BusinessTripRequest }>> =>
     api.put(`/businesstrip/${id}/cancel`, reason ? { reason } : {}),
 
-  // Update per-day clock-in/out times during the trip (applicant only, any status except rejected/cancelled)
-  updateClockTimes: (id: string, clockTimes: BusinessTripClockTime[]): Promise<AxiosResponse<{ error: boolean, message: string, data: BusinessTripRequest }>> =>
+  // 登記上下班時間: replace the trip's registered clock-in/out days (applicant only, any status except rejected/cancelled)
+  updateClockTimes: (id: string, clockTimes: BusinessTripClockTimeRegistration[]): Promise<AxiosResponse<{ error: boolean, message: string, data: BusinessTripRequest }>> =>
     api.put(`/businesstrip/${id}/clock-times`, { clockTimes }),
 
   // Get cancelled business trip requests (HR/Admin only)

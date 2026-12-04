@@ -13,7 +13,7 @@ import {
   Delete as DeleteIcon,
   GetApp as DownloadIcon,
   Attachment as AttachmentIcon,
-  Edit as EditIcon
+  AccessTime as ClockIcon
 } from '@mui/icons-material';
 import { DataGrid, GridColDef, GridActionsCellItem } from '@mui/x-data-grid';
 import { BusinessTripRequest } from '../../types';
@@ -339,11 +339,11 @@ const BusinessTripTab: React.FC = () => {
           actions.push(
             <GridActionsCellItem
               icon={
-                <Tooltip title="填寫/修改出差期間上下班時間">
-                  <EditIcon color="primary" />
+                <Tooltip title="登記上下班時間">
+                  <ClockIcon color="primary" />
                 </Tooltip>
               }
-              label="填寫/修改出差期間上下班時間"
+              label="登記上下班時間"
               onClick={() => handleEditClockTimesClick(params.row)}
             />
           );

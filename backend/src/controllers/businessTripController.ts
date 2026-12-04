@@ -10,14 +10,8 @@ export const createBusinessTripRequest = asyncHandler(async (req: AuthRequest, r
   businessTripData.agent = isHrOverride ? req.user!.empID : undefined;
   businessTripData.rejectionReason = isHrOverride ? businessTripData.rejectionReason : undefined;
 
-  // multipart/form-data sends non-file fields as strings; clockTimes arrives JSON-encoded
-  if (typeof businessTripData.clockTimes === 'string') {
-    try {
-      businessTripData.clockTimes = JSON.parse(businessTripData.clockTimes);
-    } catch {
-      businessTripData.clockTimes = undefined;
-    }
-  }
+  // Clock times are never set at creation — the employee registers them later (登記上下班時間)
+  delete businessTripData.clockTimes;
 
   // Handle uploaded files
   const files = req.files as Express.Multer.File[];
@@ -43,7 +37,7 @@ export const updateBusinessTripClockTimes = asyncHandler(async (req: AuthRequest
 
   res.status(200).json({
     error: false,
-    message: '上下班時間已更新',
+    message: '上下班時間已登記',
     data: businessTrip
   });
 });
