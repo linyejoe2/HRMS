@@ -84,7 +84,7 @@ const RequestDetailModal: React.FC<RequestDetailModalProps> = ({ open, onClose, 
       .then(name => {
         if (active) setResolvedNames(prev => ({ ...prev, [empID]: name }));
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       active = false;
@@ -105,10 +105,13 @@ const RequestDetailModal: React.FC<RequestDetailModalProps> = ({ open, onClose, 
         const d = data as LeaveRequest;
         return (
           <>
-            <DetailField label="請假類型" value={leaveDisplaynameConverter(d.leaveType)} />
-            <DetailField label="代理人" value={resolvedNames[d.substitute] ?? d.substitute} />
-            <DetailField label="請假期間" value={`${toTaipeiString(d.leaveStart)} 至 ${toTaipeiString(d.leaveEnd)}`} sm={12} />
+            <Box sx={{ borderTop: '1px solid', borderColor: 'divider', mt: 1, ml:2, width:"100%" }}/>
+            <DetailField label="請假類型" value={leaveDisplaynameConverter(d.leaveType)} sm={12} />
+            <DetailField label="請假開始" value={`${toTaipeiString(d.leaveStart)}`} />
+            <DetailField label="請假結束" value={`${toTaipeiString(d.leaveEnd)}`} />
             <DetailField label="請假原因" value={d.reason} sm={12} />
+            <Box sx={{ borderTop: '1px solid', borderColor: 'divider', mt: 1, ml:2, width:"100%" }}/>
+            <DetailField label="代理人" value={resolvedNames[d.substitute] ?? d.substitute} sm={12} />
             <DetailField label="代理人簽核狀態" value={STAGE_STATUS_LABELS[d.substituteApproveStatus]} />
             <DetailField label="代理人簽核時間" value={formatDate(d.substituteApproveAt)} />
             {d.substituteMemo && <DetailField label="代理人備註" value={d.substituteMemo} sm={12} />}
