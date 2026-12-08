@@ -84,7 +84,7 @@ export const updateProfileSchema = Joi.object({
   department: Joi.string().optional()
 }).min(1);
 
-const LEAVE_TYPES = [
+export const LEAVE_TYPES = [
   '婚假', '喪假', '事假', '普通傷病假', '特別休假', '生理假', '公傷病假', '公假',
   '產假', '產檢假', '陪產檢及陪產假', '安胎休養請假', '育嬰留職停薪', '返台假'
 ];

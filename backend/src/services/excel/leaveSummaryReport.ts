@@ -4,7 +4,7 @@ import path from 'path';
 import legacyLeavejson from '../../config/legacyLeave.json';
 import { Employee, ILeave, Leave, LeaveAdjustment } from '../../models';
 import { APIError } from '../../middleware';
-import { LeaveService } from '../leaveService';
+import { LeaveService, LeaveType } from '../leaveService';
 import { ReturnTaiwanLeaveService } from '../returnTaiwanLeaveService';
 import { dayjsNum, dayjsTz } from '../../util/utility';
 
@@ -15,6 +15,26 @@ const LAST_TEMPLATE_DATA_ROW = 18;
 const GENERIC_DATA_ROW = LAST_TEMPLATE_DATA_ROW - 1;
 const TEMPLATE_DATA_CAPACITY = LAST_TEMPLATE_DATA_ROW - FIRST_DATA_ROW + 1;
 const TEMPLATE_LAST_ROW = LAST_TEMPLATE_DATA_ROW;
+
+// 月假況(時): the month's approved hours for every leave type except 特別休假 and 返台假,
+// which have their own 總時數/休餘/已休 columns. Same order as the per-employee 請假表;
+// `header` must match the template's row-3 label (columns Q onward).
+export const MONTHLY_LEAVE_COLUMNS = [
+  { leaveType: '普通傷病假', header: '病假' },
+  { leaveType: '事假', header: '事假' },
+  { leaveType: '婚假', header: '婚假' },
+  { leaveType: '喪假', header: '喪假' },
+  { leaveType: '生理假', header: '生理假' },
+  { leaveType: '公假', header: '公假' },
+  { leaveType: '公傷病假', header: '公傷' },
+  { leaveType: '產假', header: '產假' },
+  { leaveType: '產檢假', header: '產檢假' },
+  { leaveType: '陪產檢及陪產假', header: '陪產假' },
+  { leaveType: '安胎休養請假', header: '安胎假' },
+  { leaveType: '育嬰留職停薪', header: '育嬰\n留停' }
+] as const satisfies readonly { leaveType: LeaveType; header: string }[];
+
+type MonthlyLeaveType = (typeof MONTHLY_LEAVE_COLUMNS)[number]['leaveType'];
 
 const DATA_COLUMNS = [
   'empId',
@@ -33,16 +53,13 @@ const DATA_COLUMNS = [
   'returnTaiwanTotalHours',
   'returnTaiwanRemainingHours',
   'returnTaiwanUsedHours',
-  'sickLeave',
-  'personalLeave',
-  'marriageLeave',
-  'funeralLeave',
-  'officialLeave',
-  'injuryLeave',
+  ...MONTHLY_LEAVE_COLUMNS.map(column => column.leaveType),
   'remark'
 ] as const;
 
-type LeaveSummaryRow = Record<(typeof DATA_COLUMNS)[number], string | number>;
+type LeaveSummaryRow = Record<(typeof DATA_COLUMNS)[number] | MonthlyLeaveType, string | number>;
+
+const LAST_COLUMN_NUMBER = DATA_COLUMNS.length;
 
 const clearTemplateData = (worksheet: ExcelJS.Worksheet): void => {
   for (let row = FIRST_DATA_ROW; row <= LAST_TEMPLATE_DATA_ROW; row += 1) {
@@ -114,6 +131,10 @@ export const generateLeaveSummaryReport = async (year: number, month: number): P
     const monthH = (dbType: string) =>
       Math.round(sumMinutes(empMonthLeaves.filter(leave => leave.leaveType === dbType))) / 60;
 
+    const monthlyHours = Object.fromEntries(
+      MONTHLY_LEAVE_COLUMNS.map(({ leaveType }) => [leaveType, monthH(leaveType)])
+    ) as Record<MonthlyLeaveType, number>;
+
     reportData.push({
       empId: employee.empID,
       name: employee.name,
@@ -131,12 +152,7 @@ export const generateLeaveSummaryReport = async (year: number, month: number): P
       returnTaiwanTotalHours: returnTaiwanBalance.eligible ? returnTaiwanBalance.totalHours : 0,
       returnTaiwanRemainingHours: returnTaiwanBalance.eligible ? returnTaiwanBalance.remainingHours : 0,
       returnTaiwanUsedHours: returnTaiwanBalance.eligible ? returnTaiwanBalance.usedHours : 0,
-      sickLeave: monthH('普通傷病假'),
-      personalLeave: monthH('事假'),
-      marriageLeave: monthH('婚假'),
-      funeralLeave: monthH('喪假'),
-      officialLeave: monthH('公假'),
-      injuryLeave: monthH('公傷病假'),
+      ...monthlyHours,
       remark: ''
     });
   }
@@ -178,7 +194,8 @@ const formatOutput = async (reportData: LeaveSummaryRow[], year: number, month: 
       targetRow.getCell(columnIndex + 1).value = row[column];
     });
   });
-  worksheet.pageSetup.printArea = `A1:W${Math.max(LAST_TEMPLATE_DATA_ROW, FIRST_DATA_ROW + reportData.length - 1)}`;
+  const lastColumnLetter = worksheet.getColumn(LAST_COLUMN_NUMBER).letter;
+  worksheet.pageSetup.printArea = `A1:${lastColumnLetter}${Math.max(LAST_TEMPLATE_DATA_ROW, FIRST_DATA_ROW + reportData.length - 1)}`;
 
   return workbook.xlsx.writeBuffer();
 };

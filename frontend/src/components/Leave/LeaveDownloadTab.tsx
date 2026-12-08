@@ -156,7 +156,7 @@ const LeaveDownloadTab: React.FC = () => {
                     請假總表
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    匯出所有員工指定月份的假別統計：特休總時數、休餘、已休、事假、病假、喪假、產假、婚假、公假、公傷及台幹之返台架總時數、休餘、已休
+                    匯出所有員工指定月份的假別統計：特休及台幹之返台假的總時數、休餘、已休，以及當月各假別時數（病假、事假、婚假、喪假、生理假、公假、公傷、產假、產檢假、陪產假、安胎假、育嬰留停）
                   </Typography>
 
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

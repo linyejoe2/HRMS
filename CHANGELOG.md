@@ -3,6 +3,30 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.20.3] - 2026-12-08 - 請假總表 Lists All Leave Types
+
+**Author**: Randy Lin
+
+### Changed
+
+- 表單下載 → 請假總表: the month's hours (月假況) now cover every leave type, not just 6.
+  - Added: 生理假, 產假, 產檢假, 陪產假 (陪產檢及陪產假), 安胎假 (安胎休養請假) and 育嬰留停 (育嬰留職停薪).
+  - Columns Q–AB in the per-employee 請假表 order: 病假, 事假, 婚假, 喪假, 生理假, 公假, 公傷, 產假, 產檢假, 陪產假, 安胎假, 育嬰留停. 公假 and 公傷 each move one column right to make room for 生理假. 備註 moves from W to AC.
+  - 特休 and 返台假 keep their own 總時數/休餘/已休 columns.
+- Template `backend/assets/report-templates/leave-summary-report.xlsx`: the new columns reuse the existing leave-column style, and the A1 and K2 header merges now extend to AC.
+  - Printing is now fit-to-width (one page wide, any number of pages tall), since 29 columns no longer fit A4 landscape at 100%.
+- `leaveSummaryReport.ts` builds the monthly columns from one exported list, `MONTHLY_LEAVE_COLUMNS` (leave type plus template header). The print area now ends at the last column it computes, instead of a hard-coded `W`.
+- `LEAVE_TYPES` in `middleware/validation.ts` is now exported (used by the report test).
+- The 請假總表 description on the 表單下載 page lists the actual columns. It previously mentioned 產假, which the report did not contain.
+
+### Added
+
+- Unit tests (backend), `leaveSummaryReport.test.ts`, now 5 tests (was 2):
+  - every `LEAVE_TYPES` entry except 特別休假/返台假 has a monthly column, so a new leave type can't be silently left out
+  - the template's row-3 headers match `MONTHLY_LEAVE_COLUMNS`, with 備註 last and the merges extended to AC
+  - each leave type's hours land under their own header
+  - inserted rows past the template's capacity keep the styling, and the print area ends at AC
+
 ## [1.20.2] - 2026-12-04 - 審核中心 Form Download; DOCX Blanks Instead of "undefined"
 
 **Author**: Randy Lin

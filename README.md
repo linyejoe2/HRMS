@@ -297,6 +297,7 @@ theme.ts            # MUI theme configuration
   - Approve or reject requests with reasons, regardless of substitute/manager stage (with a confirmation prompt if not yet cleared)
   - Sortable columns and pagination
   - Audit trail with approval history
+  - 表單下載 (Excel): 請假總表, 特休表 and 請假表. The 請假總表 (`leaveSummaryReport.ts`, template `backend/assets/report-templates/leave-summary-report.xlsx`) lists, per employee, the 特休 and 返台假 總時數/休餘/已休 plus the month's hours for every other leave type: 病假, 事假, 婚假, 喪假, 生理假, 公假, 公傷, 產假, 產檢假, 陪產假, 安胎假, 育嬰留停 (columns Q–AB, 備註 in AC). It is in the same order as the per-employee 請假表.
 
 ### 👤 Employee Management
 - Complete CRUD operations for employee data
