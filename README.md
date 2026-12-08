@@ -196,6 +196,12 @@ Business-trip requests also carry an optional `contactPerson` (洽辦對象) fie
 
 - GET `/` - System-wide constants (working-time schedule: `workStart`, `workEnd`, etc.)
 
+**Scheduled jobs (`/api/cron`)**: called only by the ofelia scheduler, authenticated with the `x-cron-token: <CRON_TOKEN>` header
+
+- POST `/attendance/scan`: import new punches from the data folder
+- POST `/attendance/create`: create the day's empty attendance records (optional body `{ date }`)
+- POST `/officialbusiness/auto-approve`: system 人事審核 of due 外出 requests
+
 **Public API (`/api/public`)** — external service-to-service integration, authenticated with a static `PUBLIC_API_KEY` bearer token instead of an employee JWT
 
 - POST `/leave/records/:empID` - Approved leave hours grouped by `leaveType` for the payroll period from the 24th of the prior month through the 23rd of the given month (body: `{ year, month }`)
@@ -220,6 +226,17 @@ Business-trip requests also carry an optional `contactPerson` (洽辦對象) fie
 - **backend** (3000)  
 - **frontend** (80)  
 - **mongodb** (27019)  
+- **scheduler** (ofelia): triggers every scheduled job from `ofelia.ini`. The backend runs no in-process timers.
+
+| ofelia job | Schedule | Calls |
+|---|---|---|
+| attendance-file-scan | `@every 30m` | `POST /api/cron/attendance/scan` |
+| attendance-record-creation | `@hourly` | `POST /api/cron/attendance/create` |
+| official-business-auto-approve | `@every 1m` | `POST /api/cron/officialbusiness/auto-approve` |
+
+- Each job sends `x-cron-token: $CRON_TOKEN`. The backend rejects a wrong token with 401, and every trigger with 503 when the token is unset.
+- All jobs are idempotent, so a missed or repeated trigger is caught up by the next run.
+- Never put `;` in an ofelia command: the ini parser treats it as a comment.
 
 ```
 docker-compose build
@@ -289,6 +306,10 @@ theme.ts            # MUI theme configuration
   - All 4 HR approval grids show a `說明` (`rejectionReason`) column and give every column a `minWidth` so they stay usable on narrow viewports
   - Every 審核中心 list has a 下載 row action (any status) that downloads the request's DOCX form for 備查, via the shared `downloadRequestAction()`/`downloadRequestDocx()`
   - Every 審核中心 list defaults to 編號 descending. The column comes from the shared `sequenceNumberColumn()` (`utils/sequenceNumberColumn.ts`), which sorts numerically even when older data stores the number as a string, and keeps rows without a 編號 last
+  - 外出 system auto-approval: about 1–2 minutes after the manager approves, the system approves the 人事審核 stage as 「系統」. The timeline and the DOCX show 「系統」.
+    - HR/Admin's 審核中心 → **系統自動審核** tab (`SystemApprovedOfficialBusinessList.tsx`) lists these requests with a 未覆核/已覆核/全部 filter.
+    - HR can override with 人事覆核核准 or 人事覆核拒絕.
+    - Requests HR decided first, or that were cancelled, are never auto-approved.
   - `ApproveManagerList.tsx` (主管審核) has a `瀏覽詳細資料` action per row that opens a read-only `RequestDetailModal` with the full request detail for that request type, regardless of which of the 4 request types it is
 
 - **HR/Admin Features**:
@@ -333,6 +354,7 @@ MONGODB_URI=mongodb://user:pass@host:port/db?authSource=admin
 JWT_SECRET=your-secret
 JWT_EXPIRES_IN=7d
 PUBLIC_API_KEY=your-public-api-key
+CRON_TOKEN=your-cron-token   # required; shared by backend + scheduler (hex/alphanumeric)
 CORS_ORIGINS=http://localhost:3000,http://localhost:5173
 NGINX_PORT=80
 ```

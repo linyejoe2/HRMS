@@ -16,6 +16,7 @@ import cardAssignmentRoutes from './cardAssignmentRoutes';
 import legacyLeaveRoutes from './legacyLeaveRoutes';
 import constantsRoutes from './constantsRoutes';
 import publicRoutes from './publicRoutes';
+import cronRoutes from './cronRoutes';
 import { fixMulterChineseFileName } from '../middleware/upload';
 
 const router = Router();
@@ -49,5 +50,6 @@ router.use('/card-assignments', cardAssignmentRoutes);
 router.use('/legacy-leaves', legacyLeaveRoutes);
 router.use('/constants', constantsRoutes);
 router.use('/public', publicRoutes);
+router.use('/cron', cronRoutes);
 
 export default router;

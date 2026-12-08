@@ -380,6 +380,20 @@ export class OfficialBusinessController {
       data: officialBusinessRequests
     });
   });
+
+  /**
+   * Requests whose 人事審核 the system auto-approved (including HR-overridden ones)
+   * GET /api/officialbusiness/system-approved
+   */
+  getSystemApprovedOfficialBusinessRequests = asyncHandler(async (_req: AuthRequest, res: Response) => {
+    const officialBusinessRequests = await officialBusinessService.getSystemApprovedOfficialBusinessRequests();
+
+    res.status(200).json({
+      error: false,
+      message: '已成功取得系統自動審核的外出申請',
+      data: officialBusinessRequests
+    });
+  });
 }
 
 export const officialBusinessController = new OfficialBusinessController();

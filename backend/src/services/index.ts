@@ -2,7 +2,7 @@ export { employeeService, authService, EmployeeService, AuthService } from './em
 export { migrationService, MigrationService } from './migrationService';
 export { attendanceService, AttendanceService } from './attendanceService';
 export { fileScanService, FileScanService } from './fileScanService';
-export { cronService, CronService } from './cronService';
+export { scheduledJobService, ScheduledJobService } from './scheduledJobService';
 export { BusinessTripService } from './businessTripService';
 export { officialBusinessService, OfficialBusinessService } from './officialBusinessService';
 export { kanbanService, KanbanService } from './kanbanService';

@@ -54,6 +54,7 @@ services:
       - NODE_ENV=${NODE_ENV}
       - TZ=Asia/Taipei
       - SYSTEM_START_DATE=${SYSTEM_START_DATE}
+      - CRON_TOKEN=${CRON_TOKEN:?CRON_TOKEN must be set in .env (shared with the scheduler)}
     ports:
       - "${BACKEND_PORT}:3000"
     depends_on:
@@ -94,20 +95,25 @@ services:
         max-size: "10m"
         max-file: "4"
 
-  # The dedicated Scheduler container
+  # The dedicated scheduler: triggers every scheduled job (ofelia.ini → backend /api/cron)
   scheduler:
     image: mcuadros/ofelia:latest
     container_name: HRMS-scheduler
+    environment:
+      - CRON_TOKEN=${CRON_TOKEN:?CRON_TOKEN must be set in .env (shared with the backend)}
+      - TZ=Asia/Taipei
     depends_on:
       - backend
-    # Mount the config file we wrote above
     volumes:
       - ./ofelia.ini:/etc/ofelia/config.ini:ro
     networks:
       - hrms-network
-      # If you want to use "job-exec" to trigger things inside other containers,
-      # you must pass the docker socket:
-      # - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "4"
 
 networks:
   hrms-network:

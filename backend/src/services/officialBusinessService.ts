@@ -2,6 +2,17 @@ import { OfficialBusiness, IOfficialBusiness } from '../models/OfficialBusiness'
 import { Employee } from '../models';
 import { APIError } from '../middleware';
 
+/** approvedBy value for a 人事審核 decided by the system (shown as 「系統」). */
+export const SYSTEM_APPROVER = 'system';
+
+/**
+ * How long after the manager's approval the system approves the 人事審核 stage, so the
+ * two signatures don't carry the same time. The ofelia scheduler triggers the sweep every
+ * minute (ofelia.ini → POST /api/cron/officialbusiness/auto-approve), so the
+ * actual system approval lands 1–2 minutes after the manager's.
+ */
+export const OFFICIAL_BUSINESS_AUTO_APPROVE_DELAY_MS = 60 * 1000;
+
 export class OfficialBusinessService {
   /**
    * Create a new official business request
@@ -210,6 +221,7 @@ export class OfficialBusinessService {
     officialBusiness.status = 'approved';
     officialBusiness.approvedBy = approvedBy;
     officialBusiness.approvedAt = new Date();
+    officialBusiness.autoApproveDueAt = undefined;
 
     // Append new supporting files if provided
     if (supportingInfo && supportingInfo.length > 0) {
@@ -241,6 +253,7 @@ export class OfficialBusinessService {
     officialBusiness.status = 'rejected';
     officialBusiness.rejectionReason = rejectionReason;
     officialBusiness.approvedBy = rejectedBy;
+    officialBusiness.autoApproveDueAt = undefined;
 
     // Append new supporting files if provided
     if (supportingInfo && supportingInfo.length > 0) {
@@ -273,12 +286,40 @@ export class OfficialBusinessService {
       throw new APIError('此申請已被人事/管理員處理', 400);
     }
 
+    const managerApproveAt = new Date();
     officialBusiness.manager = requesterEmpID;
     officialBusiness.managerApproveStatus = 'approved';
     officialBusiness.managerMemo = memo;
-    officialBusiness.managerApproveAt = new Date();
+    officialBusiness.managerApproveAt = managerApproveAt;
+    // 人事審核 is then approved by the system after a short delay (see autoApproveDueOfficialBusinessRequests)
+    officialBusiness.autoApproveDueAt = new Date(managerApproveAt.getTime() + OFFICIAL_BUSINESS_AUTO_APPROVE_DELAY_MS);
 
     return officialBusiness.save();
+  }
+
+  /**
+   * System approval of the 人事審核 stage for requests whose manager approved at least
+   * OFFICIAL_BUSINESS_AUTO_APPROVE_DELAY_MS ago. Triggered every minute via scheduledJobService.
+   * One atomic update: a request HR decided (or someone cancelled) in the meantime is
+   * no longer 'created' and is left alone. Returns how many requests were approved.
+   */
+  static async autoApproveDueOfficialBusinessRequests(now: Date = new Date()): Promise<number> {
+    const result = await OfficialBusiness.updateMany(
+      { status: 'created', managerApproveStatus: 'approved', autoApproveDueAt: { $lte: now } },
+      {
+        $set: { status: 'approved', approvedBy: SYSTEM_APPROVER, approvedAt: now, autoApprovedAt: now },
+        $unset: { autoApproveDueAt: 1 }
+      }
+    );
+    return result.modifiedCount;
+  }
+
+  /**
+   * Requests whose 人事審核 the system approved, newest first — including ones HR has
+   * since overridden (approvedBy is then HR's empID).
+   */
+  static async getSystemApprovedOfficialBusinessRequests(): Promise<IOfficialBusiness[]> {
+    return OfficialBusiness.find({ autoApprovedAt: { $exists: true } }).sort({ sequenceNumber: -1 });
   }
 
   /**
@@ -341,6 +382,7 @@ export class OfficialBusinessService {
 
     officialBusiness.status = 'cancel';
     officialBusiness.approvedBy = cancelledBy;
+    officialBusiness.autoApproveDueAt = undefined;
 
     if (reason) {
       officialBusiness.rejectionReason = reason;

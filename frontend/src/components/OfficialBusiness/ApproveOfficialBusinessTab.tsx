@@ -36,6 +36,7 @@ import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
 import { getOfficialBusinessApprovalStages } from '../../services/officialBusinessService';
 import { SEQUENCE_NUMBER_DESC_SORT, sequenceNumberColumn } from '../../utils/sequenceNumberColumn';
 import { downloadRequestAction } from '../common/downloadRequestAction';
+import { employeeApproverIDs, isSystemApprover } from '../../utils/systemApprover';
 
 const ApproveOfficialBusinessTab: React.FC = () => {
   // State
@@ -97,9 +98,8 @@ const ApproveOfficialBusinessTab: React.FC = () => {
         }));
       }
 
-      const approvedByEmpIDs = Array.from(
-        new Set((response.data.data || []).map(request => request.approvedBy).filter((empID): empID is string => !!empID))
-      ).filter(empID => !(empID in approvedByNames));
+      const approvedByEmpIDs = employeeApproverIDs((response.data.data || []).map(request => request.approvedBy))
+        .filter(empID => !(empID in approvedByNames));
 
       if (approvedByEmpIDs.length > 0) {
         const names = await Promise.all(approvedByEmpIDs.map(empID => employeeAPI.getNameById(empID)));
@@ -254,6 +254,9 @@ const ApproveOfficialBusinessTab: React.FC = () => {
         }
         return <Chip label="待審核" color="warning" size="small" />;
       case 'approved':
+        if (isSystemApprover(request.approvedBy)) {
+          return <Chip label="系統核准" color="success" variant="outlined" size="small" />;
+        }
         if (request.managerApproveStatus === 'approved') {
           return <Chip label="已核准" color="success" size="small" />;
         }

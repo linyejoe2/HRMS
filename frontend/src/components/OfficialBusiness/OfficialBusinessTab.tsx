@@ -34,6 +34,7 @@ import FilePreviewDialog from '../common/FilePreviewDialog';
 import { generateOfficialBusinessRequestDocx } from '../../utils/docxGenerator';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
 import { getOfficialBusinessApprovalStages } from '../../services/officialBusinessService';
+import { employeeApproverIDs } from '../../utils/systemApprover';
 
 const OfficialBusinessTab: React.FC = () => {
   const { user } = useAuth();
@@ -88,9 +89,8 @@ const OfficialBusinessTab: React.FC = () => {
         }));
       }
 
-      const approvedByEmpIDs = Array.from(
-        new Set((response.data.data || []).map(request => request.approvedBy).filter((empID): empID is string => !!empID))
-      ).filter(empID => !(empID in approvedByNames));
+      const approvedByEmpIDs = employeeApproverIDs((response.data.data || []).map(request => request.approvedBy))
+        .filter(empID => !(empID in approvedByNames));
 
       if (approvedByEmpIDs.length > 0) {
         const names = await Promise.all(approvedByEmpIDs.map(empID => employeeAPI.getNameById(empID)));

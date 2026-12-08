@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { ApproveStatus } from '../types';
+import { SYSTEM_APPROVER_NAME, isSystemApprover } from './systemApprover';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -46,10 +47,12 @@ export const resolveManagerSignature = async (
 };
 
 // approvedBy is also overwritten on reject/cancel, so only trust it when the request is approved.
+// A system approval (外出) signs as 「系統」 without an employee lookup.
 export const resolveHrSignature = async (
   request: { status: string; approvedBy?: string; approvedAt?: string },
   lookup: Pick<SignatureLookup, 'getNameById'>
 ): Promise<string> => {
   if (request.status !== 'approved' || !request.approvedBy) return '';
-  return formatSignature(await lookup.getNameById(request.approvedBy), request.approvedAt);
+  const name = isSystemApprover(request.approvedBy) ? SYSTEM_APPROVER_NAME : await lookup.getNameById(request.approvedBy);
+  return formatSignature(name, request.approvedAt);
 };

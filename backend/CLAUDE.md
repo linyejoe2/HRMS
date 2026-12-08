@@ -183,7 +183,14 @@ NODE_ENV=development
 MONGODB_URI=mongodb://root:good1234@mongodb:27017/HRMS?authSource=admin
 JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
 PORT=3000
+CRON_TOKEN=your-cron-token   # shared with the ofelia scheduler; /api/cron/* rejects every call without it
 ```
+
+### Scheduled Jobs
+- No in-process timers (node-cron was removed: it missed executions in Docker).
+- The ofelia `scheduler` container (`../ofelia.ini`) POSTs to `/api/cron/*` with `x-cron-token`, which `middleware/cronAuth.ts` checks.
+- Job logic lives in `services/scheduledJobService.ts`. Every job must be idempotent, and runs through `runExclusive()` so overlapping triggers are skipped.
+- To add a job, add a service method, a route in `routes/cronRoutes.ts`, and a `[job-local]` section in `ofelia.ini`.
 
 ## Development Workflows
 

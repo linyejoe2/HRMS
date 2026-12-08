@@ -740,6 +740,10 @@ export const officialBusinessAPI = {
   getAll: (status?: string): Promise<AxiosResponse<{ error: boolean, message: string, data: OfficialBusinessRequest[] }>> =>
     api.get(`/officialbusiness/all${status ? `?status=${status}` : ''}`),
 
+  // Requests whose 人事審核 the system auto-approved, including HR-overridden ones (HR/Admin only)
+  getSystemApproved: (): Promise<AxiosResponse<{ error: boolean, message: string, data: OfficialBusinessRequest[] }>> =>
+    api.get('/officialbusiness/system-approved'),
+
   // Get official business request by ID
   getById: (id: string): Promise<AxiosResponse<{ error: boolean, message: string, data: OfficialBusinessRequest }>> =>
     api.get(`/officialbusiness/${id}`),

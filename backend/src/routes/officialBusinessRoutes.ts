@@ -15,6 +15,7 @@ router.get('/my', officialBusinessController.getMyOfficialBusinessRequests);
 // Routes accessible only by HR and Admin - must come before /:id route
 router.get('/all', requireRole(['admin', 'hr']), officialBusinessController.getAllOfficialBusinessRequests);
 router.get('/cancelled/all', requireRole(['admin', 'hr',]), officialBusinessController.getCancelledOfficialBusinessRequests);
+router.get('/system-approved', requireRole(['admin', 'hr']), officialBusinessController.getSystemApprovedOfficialBusinessRequests);
 
 // Specific routes must come before dynamic :id route
 router.get('/sequence/:sequenceNumber', officialBusinessController.getOfficialBusinessRequestBySequenceNumber);

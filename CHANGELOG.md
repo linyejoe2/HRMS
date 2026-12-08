@@ -3,6 +3,65 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.21.0] - 2026-12-08 - 外出 System Auto-Approval; All Schedules Triggered by ofelia
+
+**Author**: Randy Lin
+
+> **Deploy**: add `CRON_TOKEN` to `.env` before `docker compose up` (and to `.env.example` by hand). Use a plain hex or alphanumeric value, e.g. `openssl rand -hex 32`. Compose refuses to start without it, because both `backend` and `scheduler` read it.
+
+### Added
+
+- 外出審核: once the manager approves, the system approves the 人事審核 stage, signed as 「系統」.
+  - It runs 1–2 minutes after the manager's approval, so the two signatures never share a time. Manager approval sets `autoApproveDueAt` to the approval time plus `OFFICIAL_BUSINESS_AUTO_APPROVE_DELAY_MS` (60 s). The every-minute sweep approves what is due.
+  - The sweep `OfficialBusinessService.autoApproveDueOfficialBusinessRequests()` is a single atomic `updateMany`. It matches only requests that are still `created` and manager-approved, so a request HR already decided, or one that was cancelled, is never touched. It sets `approvedBy: 'system'`, `approvedAt` and `autoApprovedAt`.
+  - Requests whose manager approved before this version have no `autoApproveDueAt` and still wait for HR.
+  - New `OfficialBusiness` fields: `autoApproveDueAt`, `autoApprovedAt` (both indexed). HR approve/reject and cancel clear `autoApproveDueAt`.
+- 審核中心 → **系統自動審核** tab (HR/Admin, `?tab=systemapproved`, also in the sidebar), `SystemApprovedOfficialBusinessList.tsx`.
+  - Lists every system-approved 外出 request, with a 未覆核 / 已覆核 / 全部 filter and 編號 descending by default.
+  - Columns: 主管核准, 系統核准時間, and 目前結果. 目前結果 is a chip that opens the timeline.
+  - HR can still override: 人事覆核核准 re-signs as HR, and 人事覆核拒絕 (reason required) revokes the approval. Both reuse the existing approve/reject endpoints.
+  - Backend: `GET /api/officialbusiness/system-approved` (admin/hr).
+- 「系統」 approver display (`utils/systemApprover.ts`):
+  - The timeline shows 系統核准 by 「系統」, then 人事覆核核准 / 人事覆核拒絕 after an override.
+  - The DOCX 人事 signature reads 「系統」 plus the time, with no employee lookup.
+  - 外出審核 shows a 系統核准 chip.
+  - `'system'` is never looked up as an empID.
+- `POST /api/cron/*` (`routes/cronRoutes.ts`, `controllers/cronController.ts`). These are the scheduled jobs, protected by the `x-cron-token` header (`middleware/cronAuth.ts`, constant-time compare). They fail closed with 503 when `CRON_TOKEN` is unset.
+  - `/attendance/scan`: 打卡檔掃描
+  - `/attendance/create`: 建立空出勤紀錄 (optional body `{ date }`)
+  - `/officialbusiness/auto-approve`: 外出系統自動審核
+  - A run that overlaps the previous one of the same job answers `skipped: true`. A failed job answers 5xx, so ofelia logs it as failed.
+- `CRON_TOKEN` env var (`config.cronToken`), passed to `backend` and `scheduler` in `docker-compose.yml`.
+- Unit tests (backend):
+  - `cronAuth.test.ts` (5 tests)
+  - `scheduledJobService.test.ts` (5 tests): overlap guard, release after failure, file scan, weekend skip, and attendance creation that only fills in missing records
+  - `officialBusinessAutoApprove.test.ts` (8 tests)
+- Unit tests (frontend): `systemApprover.test.ts` (7 tests): helpers, timeline and DOCX signature.
+
+### Changed
+
+- **Every scheduled job is now triggered by the ofelia `scheduler` container** (`ofelia.ini`). The backend no longer runs in-process timers, because node-cron inside Docker could miss executions. Every job is idempotent, so a missed or repeated trigger is caught up by the next one.
+
+  | Job | Before (node-cron) | Now (ofelia) |
+  |---|---|---|
+  | 打卡檔掃描 | `*/30 * * * *` | `@every 30m` |
+  | 建立空出勤紀錄 | `0 1 * * *` (plus an ofelia `@hourly` call) | `@hourly` |
+  | 外出系統自動審核 | `* * * * *` | `@every 1m` |
+
+- `cronService.ts` is replaced by `scheduledJobService.ts` (`ScheduledJobService`). It keeps each job's logic plus a per-job overlap guard (`runExclusive`), and has no timers.
+- `docker-compose.yml` `scheduler` gains `restart: unless-stopped`, `TZ` and the same log rotation as the other services.
+
+### Removed
+
+- `node-cron` and `@types/node-cron` dependencies. `package-lock.json` only drops their entries.
+- `cronService` start/stop calls in `server.ts`. Startup now warns if `CRON_TOKEN` is unset.
+
+### Security
+
+- Removed the unauthenticated `POST /api/attendance/create/now` and `GET /api/attendance/create-attendance-record/:date`. Use `POST /api/cron/attendance/create` with `x-cron-token`.
+  - The old ofelia job sent `x-cron-token: super_secret`, but the backend never checked it. Anyone who could reach `BACKEND_PORT` could trigger attendance creation.
+- `GET /api/attendance/clean-holidays`, which deletes weekend attendance records, was also unauthenticated. It now requires an admin JWT.
+
 ## [1.20.3] - 2026-12-08 - 請假總表 Lists All Leave Types
 
 **Author**: Randy Lin

@@ -161,6 +161,7 @@ const AppLayout: React.FC = () => {
         { text: '補單審核', path: '/leave/approve?tab=postclock', count: pendingCounts.postclock },
         { text: '因公免刷卡審核', path: '/leave/approve?tab=travel', count: pendingCounts.travel },
         { text: '外出審核', path: '/leave/approve?tab=officialbusiness', count: pendingCounts.officialbusiness },
+        { text: '系統自動審核', path: '/leave/approve?tab=systemapproved' },
       );
     }
     const approvalTotalCount = approvalSubItems.reduce((sum, item) => sum + (item.count ?? 0), 0);

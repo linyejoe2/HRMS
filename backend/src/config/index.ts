@@ -18,6 +18,9 @@ export const config = {
   // Public API (service-to-service, e.g. salary system integration)
   publicApiKey: process.env.PUBLIC_API_KEY || '',
 
+  // Scheduled jobs: shared token the ofelia scheduler sends in x-cron-token
+  cronToken: process.env.CRON_TOKEN || '',
+
   // CORS
   corsOrigins: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:5200'],
   

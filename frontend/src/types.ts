@@ -425,13 +425,15 @@ export interface OfficialBusinessRequest {
   supportingInfo?: string[]; // Array of file paths/URLs - 佐證資料
   status: 'created' | 'approved' | 'rejected' | 'cancel';
   rejectionReason?: string; // Reason for rejection or cancellation
-  approvedBy?: string; // empID of the approver/rejector/canceller
+  approvedBy?: string; // empID of the approver/rejector/canceller, or 'system' (SYSTEM_APPROVER) when the system approved
   approvedAt?: string;
   department: string;
   manager?: string;
   managerApproveStatus: ApproveStatus;
   managerMemo?: string;
   managerApproveAt?: string;
+  autoApproveDueAt?: string; // scheduled system approval of 人事審核 (manager approval + delay)
+  autoApprovedAt?: string; // when the system approved 人事審核; kept after an HR override
   agent?: string; // empID of the HR/admin who created+approved this request on the employee's behalf
   createdAt?: string;
   updatedAt?: string;

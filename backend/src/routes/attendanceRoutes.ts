@@ -1,23 +1,16 @@
 import { Router } from 'express';
 import { attendanceController } from '../controllers';
 import { authenticateToken, requireRole } from '../middleware';
-import { cronService } from '../services';
 
 const router = Router();
 
-/**
- * ex: http://localhost:5200/api/attendance/create-attendance-record/2025-12-25
- */
-router.get('/create-attendance-record/:date', async (req, res) => {
-  res.status(200).json(await cronService.runCreateAttendanceNow(new Date(req.params.date)))
-});
-router.get('/clean-holidays', attendanceController.cleanHolidayRecords);
-router.post("/create/now", attendanceController.runAttendanceCreationNow)
+// Scheduled attendance jobs (file scan, empty-record creation) live under /api/cron.
 
 // All routes require authentication
 router.use(authenticateToken);
 
 // HR/Admin only routes
+router.get('/clean-holidays', requireRole(['admin']), attendanceController.cleanHolidayRecords);
 router.post('/import/:date', requireRole(['admin', 'hr']), attendanceController.importByDate);
 router.post('/scan', requireRole(['admin', 'hr']), attendanceController.scanAndImport);
 router.post('/scan/now', requireRole(['admin', 'hr']), attendanceController.runScanNow);

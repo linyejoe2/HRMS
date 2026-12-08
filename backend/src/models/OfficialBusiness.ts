@@ -21,6 +21,12 @@ export interface IOfficialBusiness extends Document {
   managerApproveStatus: 'pending' | 'approved' | 'rejected';
   managerMemo?: string;
   managerApproveAt?: Date;
+  // System auto-approval of the 人事審核 stage: set to managerApproveAt + delay when the
+  // manager approves, cleared once the system (or HR) decides.
+  autoApproveDueAt?: Date;
+  // When the system approved the 人事審核 stage (approvedBy = 'system'). Kept after an HR
+  // override so 審核中心's 系統自動審核 list still shows the request.
+  autoApprovedAt?: Date;
   agent?: string; // empID of the HR/admin who created+approved this request on the employee's behalf
   createdAt: Date;
   updatedAt: Date;
@@ -102,6 +108,14 @@ const officialBusinessSchema = new Schema<IOfficialBusiness>({
   },
   managerApproveAt: {
     type: Date
+  },
+  autoApproveDueAt: {
+    type: Date,
+    index: true
+  },
+  autoApprovedAt: {
+    type: Date,
+    index: true
   },
   agent: {
     type: String

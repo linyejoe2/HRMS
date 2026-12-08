@@ -11,6 +11,7 @@ import ApproveLeaveList from './ApproveLeaveList';
 import ApprovePostClockList from '../PostClock/ApprovePostClockList';
 import ApproveBusinessTripList from '../BusinessTrip/ApproveBusinessTripList';
 import ApproveOfficialBusinessTab from '../OfficialBusiness/ApproveOfficialBusinessTab';
+import SystemApprovedOfficialBusinessList from '../OfficialBusiness/SystemApprovedOfficialBusinessList';
 import ApproveSubstituteList from './ApproveSubstituteList';
 import ApproveManagerList from './ApproveManagerList';
 import ApprovePostClockWitnessList from '../PostClock/ApprovePostClockWitnessList';
@@ -51,7 +52,7 @@ function a11yProps(index: number) {
   };
 }
 
-const TAB_NAMES = ['leave', 'postclock', 'travel', 'officialbusiness', 'substitute', 'manager', 'postclockwitness'];
+const TAB_NAMES = ['leave', 'postclock', 'travel', 'officialbusiness', 'substitute', 'manager', 'postclockwitness', 'systemapproved'];
 
 const ApproveLeaveTab: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -84,6 +85,8 @@ const ApproveLeaveTab: React.FC = () => {
         return 5;
       case 'postclockwitness':
         return 6;
+      case 'systemapproved':
+        return isAdminOrHr ? 7 : 4;
       default:
         return isAdminOrHr ? 0 : 4;
     }
@@ -117,6 +120,7 @@ const ApproveLeaveTab: React.FC = () => {
           {isAdminOrHr && <Tab label={tabLabel('補單審核', pendingCounts.postclock)} value={1} {...a11yProps(1)} />}
           {isAdminOrHr && <Tab label={tabLabel('因公免刷卡審核', pendingCounts.travel)} value={2} {...a11yProps(2)} />}
           {isAdminOrHr && <Tab label={tabLabel('外出審核', pendingCounts.officialbusiness)} value={3} {...a11yProps(3)} />}
+          {isAdminOrHr && <Tab label="系統自動審核" value={7} {...a11yProps(7)} />}
         </Tabs>
       </Box>
 
@@ -138,6 +142,11 @@ const ApproveLeaveTab: React.FC = () => {
       {isAdminOrHr && (
         <TabPanel value={tabValue} index={3}>
           <ApproveOfficialBusinessTab />
+        </TabPanel>
+      )}
+      {isAdminOrHr && (
+        <TabPanel value={tabValue} index={7}>
+          <SystemApprovedOfficialBusinessList />
         </TabPanel>
       )}
       <TabPanel value={tabValue} index={4}>
