@@ -134,3 +134,40 @@ describe('HR override of a system-approved request', () => {
     expect(sort).toHaveBeenCalledWith({ sequenceNumber: -1 });
   });
 });
+
+describe('審核中心 badge: unseen system approvals per HR/Admin', () => {
+  const mockViewer = (systemApprovedSeenAt?: Date) =>
+    jest.spyOn(Employee, 'findOne').mockReturnValue({ select: jest.fn().mockResolvedValue({ empID: 'HR01', systemApprovedSeenAt }) } as never);
+
+  it('counts not-overridden system approvals newer than what this user last saw', async () => {
+    const seenAt = new Date('2026-12-08T02:01:30.000Z');
+    mockViewer(seenAt);
+    const count = jest.spyOn(OfficialBusiness, 'countDocuments').mockResolvedValue(3 as never);
+
+    await expect(OfficialBusinessService.countUnseenSystemApprovedOfficialBusinessRequests('HR01')).resolves.toBe(3);
+    expect(Employee.findOne).toHaveBeenCalledWith({ empID: 'HR01' });
+    expect(count).toHaveBeenCalledWith({ status: 'approved', approvedBy: SYSTEM_APPROVER, autoApprovedAt: { $gt: seenAt } });
+  });
+
+  it('counts every not-overridden system approval for a user who never opened the list', async () => {
+    mockViewer(undefined);
+    const count = jest.spyOn(OfficialBusiness, 'countDocuments').mockResolvedValue(1 as never);
+
+    await OfficialBusinessService.countUnseenSystemApprovedOfficialBusinessRequests('HR01');
+    expect(count).toHaveBeenCalledWith({ status: 'approved', approvedBy: SYSTEM_APPROVER, autoApprovedAt: { $exists: true } });
+  });
+
+  it('marks seen only forward, never past now, and rejects a bad date', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-08T03:00:00.000Z'), doNotFake: ['nextTick', 'setImmediate'] });
+    const updateOne = jest.spyOn(Employee, 'updateOne').mockResolvedValue({} as never);
+
+    await OfficialBusinessService.markSystemApprovedOfficialBusinessSeen('HR01', new Date('2026-12-08T02:01:30.000Z'));
+    expect(updateOne).toHaveBeenLastCalledWith({ empID: 'HR01' }, { $max: { systemApprovedSeenAt: new Date('2026-12-08T02:01:30.000Z') } });
+
+    await OfficialBusinessService.markSystemApprovedOfficialBusinessSeen('HR01', new Date('2027-01-01T00:00:00.000Z'));
+    expect(updateOne).toHaveBeenLastCalledWith({ empID: 'HR01' }, { $max: { systemApprovedSeenAt: new Date('2026-12-08T03:00:00.000Z') } });
+
+    await expect(OfficialBusinessService.markSystemApprovedOfficialBusinessSeen('HR01', new Date('nope'))).rejects.toMatchObject({ statusCode: 400 });
+    expect(updateOne).toHaveBeenCalledTimes(2);
+  });
+});

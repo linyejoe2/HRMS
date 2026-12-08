@@ -299,7 +299,7 @@ theme.ts            # MUI theme configuration
   - Leave's 狀態 chip (`AskLeaveTab.tsx`/`ApproveLeaveList.tsx`) shows the current stage — 代理人審核中 / 代理人拒絕 / 主管審核中 / 主管拒絕 / 待審核 (HR) / 已核准 / 人事直接核准 (HR overrode before both stages cleared) — and is clickable to open a stage-by-stage `ApprovalTimelineModal` (reusable for other request types); a rejected substitute/manager stage moves the request into `ApproveLeaveList.tsx`'s 已拒絕 sub-tab even though the backend `status` field stays `created` until HR's final decision
   - Post-clock's 狀態 chip (`PostClockTab.tsx`/`ApprovePostClockList.tsx`) follows the same pattern — 證明人審核中 / 主管審核中 / 審核中 (HR) / 已核准 / 人事直接核准 — also clickable to open the shared `ApprovalTimelineModal`
   - Business-trip (`BusinessTripTab.tsx`/`ApproveBusinessTripList.tsx`) and official-business (`OfficialBusinessTab.tsx`/`ApproveOfficialBusinessTab.tsx`) 狀態 chips follow the single-review-stage version of the same pattern — 主管審核中 / 主管拒絕 / 待審核 (HR) / 已核准 / 人事直接核准 / 已拒絕 / 已取消 — also clickable to open the shared `ApprovalTimelineModal` (建立→主管簽核→人事審核)
-  - The 審核中心 sidebar item (`AppLayout.tsx`) shows a pending-count badge on itself and on each visible sub-tab (代理審核/證明審核/主管審核, plus 請假審核/補單審核/因公免刷卡審核/外出審核 for HR/Admin), refetched on every navigation
+  - The 審核中心 sidebar item (`AppLayout.tsx`) shows a pending-count badge on itself and on each visible sub-tab (代理審核/證明審核/主管審核, plus 請假審核/補單審核/因公免刷卡審核/外出審核/系統自動審核 for HR/Admin), refetched on every navigation. 系統自動審核 counts the system approvals this HR/Admin hasn't seen yet and nobody has overridden. Opening the list clears it.
   - HR/Admin's 代理申請 button (each `Approve*List`) opens the same request modal in hrMode to create a request on a chosen employee's behalf (tagged with `agent`); it's just created, not auto-approved — it still goes through the normal substitute/witness → manager → HR workflow
   - `ApprovalTimelineModal`'s stages show who acted and exactly when — "empID name" plus the exact timestamp beneath each stage — resolved from the substitute/witness/manager/HR actor empIDs; the 主管簽核 stage falls back to the requester's assigned `Employee.manager` (via `employeeAPI.getByEmpID`) while pending, since `manager` itself is only set once a manager actually acts
   - `ApproveLeaveList.tsx`'s grid also shows a `代理人` (substitute) column, before `代辦人`
@@ -341,6 +341,13 @@ cd frontend && npm test    # Vitest unit tests
 ```
 
 Every new feature ships with unit tests. Test files sit next to the code as `*.test.ts`; frontend test files are excluded from the app `tsconfig.json`.
+
+Frontend tests run in two kinds of environment:
+- **Logic**: `*.test.ts` runs in Node.
+- **Components and hooks**: `*.test.tsx` starts with `// @vitest-environment jsdom` and renders with React Testing Library (`render`, `renderHook`, `screen`, `@testing-library/user-event`).
+  - jest-dom matchers (`toBeInTheDocument`, …) and per-test cleanup come from `src/test/setup.ts`.
+  - Mock `services/api` and `contexts/AuthContext` with `vi.mock`.
+  - Examples: `hooks/usePendingApprovalCounts.test.tsx`, `components/Leave/ApproveLeaveTab.test.tsx`.
 
 ---
 

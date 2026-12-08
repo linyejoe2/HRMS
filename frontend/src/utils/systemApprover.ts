@@ -29,6 +29,20 @@ export const SYSTEM_REVIEW_LABELS: Record<SystemReviewState, string> = {
   cancelled: '已抽單'
 };
 
+/**
+ * The newest system-approval time among `requests` (ISO string), or undefined if none.
+ * Viewing the 系統自動審核 list marks approvals up to this as seen, so one that
+ * lands after the list loaded still shows on the 審核中心 badge.
+ */
+export const latestAutoApprovedAt = (requests: Pick<OfficialBusinessRequest, 'autoApprovedAt'>[]): string | undefined => {
+  let latest: number | undefined;
+  for (const { autoApprovedAt } of requests) {
+    const time = autoApprovedAt ? new Date(autoApprovedAt).getTime() : NaN;
+    if (!Number.isNaN(time) && (latest === undefined || time > latest)) latest = time;
+  }
+  return latest === undefined ? undefined : new Date(latest).toISOString();
+};
+
 /** 系統自動審核 list filter: 'pending' = still only system-approved, 'reviewed' = HR acted since (or withdrawn). */
 export type SystemReviewFilter = 'pending' | 'reviewed' | 'all';
 

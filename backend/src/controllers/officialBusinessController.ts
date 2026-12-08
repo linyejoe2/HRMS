@@ -394,6 +394,26 @@ export class OfficialBusinessController {
       data: officialBusinessRequests
     });
   });
+
+  /**
+   * How many system approvals this HR/Admin hasn't seen yet (審核中心 badge)
+   * GET /api/officialbusiness/system-approved/unseen-count
+   */
+  getUnseenSystemApprovedCount = asyncHandler(async (req: AuthRequest, res: Response) => {
+    const count = await officialBusinessService.countUnseenSystemApprovedOfficialBusinessRequests(req.user!.empID);
+
+    res.status(200).json({ error: false, message: '已成功取得未查看的系統自動審核數量', data: { count } });
+  });
+
+  /**
+   * Mark system approvals up to `seenAt` (newest autoApprovedAt loaded) as seen
+   * POST /api/officialbusiness/system-approved/seen  body: { seenAt }
+   */
+  markSystemApprovedSeen = asyncHandler(async (req: AuthRequest, res: Response) => {
+    await officialBusinessService.markSystemApprovedOfficialBusinessSeen(req.user!.empID, new Date(req.body?.seenAt));
+
+    res.status(200).json({ error: false, message: '已標記為已查看' });
+  });
 }
 
 export const officialBusinessController = new OfficialBusinessController();

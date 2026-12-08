@@ -13,6 +13,7 @@ export interface IEmployee extends Document {
   isActive: boolean;
   role: 'admin' | 'hr' | 'employee' | 'manager' | 'director';
   lastLogin?: Date;
+  systemApprovedSeenAt?: Date; // HR/Admin: newest 外出 system approval they have seen in 審核中心 → 系統自動審核 (badge count)
   department?: string; // Department code reference (e.g., "2000", "8000")
   manager?: string; // Designated manager's empID (references Employee.empID) — who approves this employee's manager-review stage
   hireDate?: Date; // 到職日期 (入職日期)
@@ -102,6 +103,9 @@ const EmployeeSchema = new Schema<IEmployee>({
     default: 'employee'
   },
   lastLogin: {
+    type: Date
+  },
+  systemApprovedSeenAt: {
     type: Date
   },
   department: { // Department code (references Department.code)

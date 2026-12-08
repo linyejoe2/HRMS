@@ -14,8 +14,10 @@ import {
   SystemReviewState,
   employeeApproverIDs,
   getSystemReviewState,
+  latestAutoApprovedAt,
   matchesSystemReviewFilter
 } from '../../utils/systemApprover';
+import { refreshPendingApprovalCounts } from '../../hooks/usePendingApprovalCounts';
 import { downloadRequestAction } from '../common/downloadRequestAction';
 import ApprovalTimelineModal from '../common/ApprovalTimelineModal';
 import InputDialog from '../common/InputDialog';
@@ -48,6 +50,14 @@ const SystemApprovedOfficialBusinessList: React.FC = () => {
     try {
       const data = (await officialBusinessAPI.getSystemApproved()).data.data || [];
       setRequests(data);
+
+      // Viewing the list clears this user's 審核中心 badge for these system approvals
+      const seenAt = latestAutoApprovedAt(data);
+      if (seenAt) {
+        officialBusinessAPI.markSystemApprovedSeen(seenAt)
+          .then(() => refreshPendingApprovalCounts())
+          .catch(error => console.error('Error marking system approvals as seen:', error));
+      }
 
       const missing = employeeApproverIDs(data.flatMap(request => [request.manager, request.approvedBy]))
         .filter(empID => !(empID in names));

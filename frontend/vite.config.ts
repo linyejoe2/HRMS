@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
@@ -33,5 +34,12 @@ export default defineConfig({
         },
       },
     },
+  },
+  test: {
+    // Node by default (plain logic). A component/hook test opts into jsdom with a
+    // first-line `// @vitest-environment jsdom` docblock, then uses React Testing
+    // Library + jest-dom matchers (see src/test/setup.ts).
+    environment: 'node',
+    setupFiles: ['./src/test/setup.ts'],
   },
 })

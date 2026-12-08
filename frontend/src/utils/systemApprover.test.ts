@@ -5,6 +5,7 @@ import {
   employeeApproverIDs,
   getSystemReviewState,
   isSystemApprover,
+  latestAutoApprovedAt,
   matchesSystemReviewFilter
 } from './systemApprover';
 import { getOfficialBusinessApprovalStages } from '../services/officialBusinessService';
@@ -63,6 +64,17 @@ describe('system approver helpers', () => {
     expect(pick('pending')).toEqual([1]);
     expect(pick('reviewed')).toEqual([2, 3]);
     expect(pick('all')).toEqual([1, 2, 3]);
+  });
+
+  it('marks the list seen up to its newest system approval (the 審核中心 badge)', () => {
+    expect(latestAutoApprovedAt([
+      request({ autoApprovedAt: '2026-12-08T02:01:30.000Z' }),
+      request({ autoApprovedAt: '2026-12-08T09:15:00.000Z' }),
+      request({ autoApprovedAt: undefined }),
+      request({ autoApprovedAt: 'not a date' })
+    ])).toBe('2026-12-08T09:15:00.000Z');
+    expect(latestAutoApprovedAt([])).toBeUndefined();
+    expect(latestAutoApprovedAt([request({ autoApprovedAt: undefined })])).toBeUndefined();
   });
 });
 

@@ -3,6 +3,47 @@
 All notable changes to the HRMS project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.21.1] - 2026-12-08 - 系統自動審核 Badge; Frontend DOM Testing
+
+**Author**: Randy Lin
+
+### Added
+
+- 審核中心 → 系統自動審核 badge for HR/Admin. The sidebar item and the tab show how many new 外出 system approvals this user hasn't seen yet, and the 審核中心 total includes them.
+  - It is counted per user: system approvals newer than the new `Employee.systemApprovedSeenAt` that HR has not overridden yet (`status: 'approved'`, `approvedBy: 'system'`). A user who never opened the list sees every one that hasn't been overridden.
+    - Not every 未覆核 request is counted. A system approval needs no HR action, so that number would only grow.
+  - Opening the list clears the badge.
+    - The list marks approvals as seen up to the newest `autoApprovedAt` it loaded (`latestAutoApprovedAt()`), so one that arrives meanwhile still counts.
+    - The marker only moves forward (`$max`) and is capped at the current time.
+  - New endpoints (admin/hr):
+    - `GET /api/officialbusiness/system-approved/unseen-count`
+    - `POST /api/officialbusiness/system-approved/seen`, body `{ seenAt }`; an invalid date returns 400
+  - `usePendingApprovalCounts` also refetches when `refreshPendingApprovalCounts()` is called, so the badge clears right away instead of on the next navigation.
+- Frontend DOM testing: components and hooks can now be tested in jsdom.
+  - New dev dependencies:
+    - `@testing-library/react` 16
+    - `@testing-library/dom` 10
+    - `@testing-library/jest-dom` 6
+    - `@testing-library/user-event` 14
+    - `jsdom` 25
+
+    They are dev-only, so the prebuilt `dist` and prod are unaffected. The lockfile only adds entries.
+  - `vite.config.ts` has a new `test` block that runs Node by default and loads a setup file. `src/test/setup.ts` registers the jest-dom matchers and RTL cleanup, and is excluded from the app `tsconfig.json`.
+  - A DOM test opts in with a first-line `// @vitest-environment jsdom`. `environmentMatchGlobs` doesn't match paths on this Windows checkout.
+- Unit tests:
+  - Backend, `officialBusinessAutoApprove.test.ts`, now 11 tests (was 8):
+    - the unseen count, with and without a seen marker
+    - mark-seen only moves forward, is capped at now, and rejects a bad date
+  - Frontend:
+    - `systemApprover.test.ts` now has 8 tests (was 7), adding `latestAutoApprovedAt`.
+    - `usePendingApprovalCounts.test.tsx` (3 tests, jsdom):
+      - HR/Admin get the 系統自動審核 count
+      - employees never request it
+      - `refreshPendingApprovalCounts()` refetches
+    - `ApproveLeaveTab.test.tsx` (2 tests, jsdom):
+      - HR sees the tab with its badge
+      - it is hidden from employees, even when linked directly
+
 ## [1.21.0] - 2026-12-08 - 外出 System Auto-Approval; All Schedules Triggered by ofelia
 
 **Author**: Randy Lin

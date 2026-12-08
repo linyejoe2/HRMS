@@ -744,6 +744,14 @@ export const officialBusinessAPI = {
   getSystemApproved: (): Promise<AxiosResponse<{ error: boolean, message: string, data: OfficialBusinessRequest[] }>> =>
     api.get('/officialbusiness/system-approved'),
 
+  // 審核中心 badge: system approvals this HR/Admin hasn't seen yet (and nobody overrode)
+  getUnseenSystemApprovedCount: (): Promise<AxiosResponse<{ error: boolean, message: string, data: { count: number } }>> =>
+    api.get('/officialbusiness/system-approved/unseen-count'),
+
+  // Mark system approvals up to seenAt (the newest autoApprovedAt loaded) as seen
+  markSystemApprovedSeen: (seenAt: string): Promise<AxiosResponse<{ error: boolean, message: string }>> =>
+    api.post('/officialbusiness/system-approved/seen', { seenAt }),
+
   // Get official business request by ID
   getById: (id: string): Promise<AxiosResponse<{ error: boolean, message: string, data: OfficialBusinessRequest }>> =>
     api.get(`/officialbusiness/${id}`),

@@ -12,15 +12,32 @@ export interface PendingApprovalCounts {
   postclock?: number;
   travel?: number;
   officialbusiness?: number;
+  /** 系統自動審核: new system approvals this HR/Admin hasn't seen yet */
+  systemapproved?: number;
 }
 
+const REFRESH_EVENT = 'pending-approval-counts:refresh';
+
+/** Ask every mounted usePendingApprovalCounts to refetch now (e.g. after marking items seen). */
+export const refreshPendingApprovalCounts = (): void => {
+  window.dispatchEvent(new Event(REFRESH_EVENT));
+};
+
 // Fetches 審核中心 pending-approval counts per tab (代理/證明/主管審核 for everyone,
-// plus the 4 HR/Admin-only review tabs), refetched on every navigation. Shared by
-// AppLayout's sidebar badges and ApproveLeaveTab's tab badges.
+// plus the HR/Admin-only review tabs), refetched on every navigation and on
+// refreshPendingApprovalCounts(). Shared by AppLayout's sidebar badges and
+// ApproveLeaveTab's tab badges.
 export const usePendingApprovalCounts = (): PendingApprovalCounts => {
   const { user } = useAuth();
   const location = useLocation();
   const [counts, setCounts] = useState<PendingApprovalCounts>({});
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const onRefresh = () => setRefreshKey(key => key + 1);
+    window.addEventListener(REFRESH_EVENT, onRefresh);
+    return () => window.removeEventListener(REFRESH_EVENT, onRefresh);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -42,6 +59,7 @@ export const usePendingApprovalCounts = (): PendingApprovalCounts => {
             postClockAPI.getAll('created').then(res => { next.postclock = res.data.data.length; }),
             businessTripAPI.getAll('created').then(res => { next.travel = res.data.data.length; }),
             officialBusinessAPI.getAll('created').then(res => { next.officialbusiness = res.data.data.length; }),
+            officialBusinessAPI.getUnseenSystemApprovedCount().then(res => { next.systemapproved = res.data.data.count; }),
           );
         }
 
@@ -53,7 +71,7 @@ export const usePendingApprovalCounts = (): PendingApprovalCounts => {
     };
 
     fetchCounts();
-  }, [user, location.pathname]);
+  }, [user, location.pathname, refreshKey]);
 
   return counts;
 };

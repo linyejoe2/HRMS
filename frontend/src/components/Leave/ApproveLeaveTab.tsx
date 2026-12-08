@@ -120,7 +120,7 @@ const ApproveLeaveTab: React.FC = () => {
           {isAdminOrHr && <Tab label={tabLabel('補單審核', pendingCounts.postclock)} value={1} {...a11yProps(1)} />}
           {isAdminOrHr && <Tab label={tabLabel('因公免刷卡審核', pendingCounts.travel)} value={2} {...a11yProps(2)} />}
           {isAdminOrHr && <Tab label={tabLabel('外出審核', pendingCounts.officialbusiness)} value={3} {...a11yProps(3)} />}
-          {isAdminOrHr && <Tab label="系統自動審核" value={7} {...a11yProps(7)} />}
+          {isAdminOrHr && <Tab label={tabLabel('系統自動審核', pendingCounts.systemapproved)} value={7} {...a11yProps(7)} />}
         </Tabs>
       </Box>
 

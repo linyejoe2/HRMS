@@ -323,6 +323,30 @@ export class OfficialBusinessService {
   }
 
   /**
+   * 審核中心 badge for 系統自動審核: system approvals this HR/Admin has not seen yet
+   * (newer than their Employee.systemApprovedSeenAt) and that no HR has overridden.
+   */
+  static async countUnseenSystemApprovedOfficialBusinessRequests(empID: string): Promise<number> {
+    const viewer = await Employee.findOne({ empID }).select('systemApprovedSeenAt');
+    const seenAt = viewer?.systemApprovedSeenAt;
+    return OfficialBusiness.countDocuments({
+      status: 'approved',
+      approvedBy: SYSTEM_APPROVER,
+      autoApprovedAt: seenAt ? { $gt: seenAt } : { $exists: true }
+    });
+  }
+
+  /**
+   * Record that this HR/Admin has seen system approvals up to `seenAt` (the newest
+   * autoApprovedAt they loaded, so one arriving meanwhile still counts). Never moves back.
+   */
+  static async markSystemApprovedOfficialBusinessSeen(empID: string, seenAt: Date): Promise<void> {
+    if (Number.isNaN(seenAt.getTime())) throw new APIError('無效的日期', 400);
+    const latest = new Date(Math.min(seenAt.getTime(), Date.now()));
+    await Employee.updateOne({ empID }, { $max: { systemApprovedSeenAt: latest } });
+  }
+
+  /**
    * Manager-reject official business request
    */
   static async managerRejectOfficialBusinessRequest(
